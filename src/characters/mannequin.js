@@ -1,0 +1,51 @@
+// Manequim de referência de escala: representa o jogador (1,75 m).
+// Só aparece no modo inspeção, ao lado do objeto selecionado.
+import * as THREE from 'three';
+
+function labelSprite(text) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 96;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10,12,16,0.75)';
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 504, 88, 18);
+  ctx.fill();
+  ctx.fillStyle = '#e8eef7';
+  ctx.font = 'bold 44px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 50);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  s.scale.set(0.9, 0.17, 1);
+  s.renderOrder = 10;
+  return s;
+}
+
+export function createMannequin() {
+  const root = new THREE.Group();
+  root.name = 'Referência: jogador (1,75 m)';
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7f8fa6, roughness: 0.45, metalness: 0.1 });
+
+  for (const s of [1, -1]) {
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 6, 12), mat);
+    leg.position.set(s * 0.1, 0.435, 0);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.55, 6, 12), mat);
+    arm.position.set(s * 0.25, 1.2, 0);
+    arm.rotation.z = s * 0.08;
+    root.add(leg, arm);
+  }
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.38, 8, 16), mat);
+  torso.position.y = 1.23;
+  torso.scale.z = 0.65;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), mat);
+  head.position.y = 1.64;
+  root.add(torso, head);
+  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+
+  const label = labelSprite('Jogador · 1,75 m');
+  label.position.y = 1.95;
+  root.add(label);
+  return root;
+}
