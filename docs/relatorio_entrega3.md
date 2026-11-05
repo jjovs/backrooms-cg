@@ -6,34 +6,37 @@
 
 ## 1. Evolução em Relação à Entrega Anterior
 
-Na entrega anterior, o grupo desenvolveu toda a modelagem geométrica tridimensional do cenário das *Backrooms* (gerado a partir da planta em `src/world/map.js`), dos objetos de cena (`src/world/props.js`) e dos dois inimigos: o **Cachorro** (modelo `.glb` feito no Blender com perseguição por Busca em Largura em `src/chaser.js`) e o **Espreitador** (modelo hierárquico montado com primitivas em `src/characters/stalker.js`).
+Nas entregas anteriores, o grupo desenvolveu a modelagem tridimensional do cenário das *Backrooms* (`src/world/backrooms.js`), dos objetos de cena (`src/world/props.js`) e dos personagens (**Cachorro** modelado no Blender em `.glb` e **Espreitador** montado com primitivas hierárquicas em `src/characters/stalker.js`).
 
-Para esta **Entrega 3**, evoluímos o projeto implementando e evidenciando os sistemas de **visualização com múltiplas câmeras**, **projeção perspectiva (matriz MVP)** e **iluminação com múltiplas fontes de luz controláveis**:
+Para esta **Entrega 3**, integramos todos os modelos em uma **cena 3D estática de visualização** para implementar e demonstrar os sistemas de **múltiplas câmeras**, **projeção perspectiva (matriz MVP)** e **iluminação de Phong com múltiplas fontes de luz controláveis**:
 
-1. **Múltiplas Câmeras (`Tecla C`):** Adicionamos uma segunda câmera de jogo (`cam2`) posicionada em visão externa mais alta acompanhando o corredor atrás do jogador. Durante a execução, a tecla **`C`** alterna entre a **Câmera 1 (1ª Pessoa)** e a **Câmera 2 (Visão Externa)**, alterando o ponto de vista da cena (Matriz *View*) e exibindo o modelo do jogador (`playerBody`) caminhando pelo labirinto.
-2. **Projeção Perspectiva e Matriz MVP (`src/main.js`):** As câmeras utilizam `THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120)`, definindo o *frustum* de projeção perspectiva que faz objetos próximos parecerem maiores e corredores distantes convergerem para o ponto de fuga. Também explicitamos no código a função `calcularMVP(obj, camAtiva)`, que multiplica as matrizes *Projection* (`camAtiva.projectionMatrix`), *View* (`camAtiva.matrixWorldInverse`) e *Model* (`obj.matrixWorld`).
-3. **Iluminação de Phong e Duas Fontes de Luz Controláveis (`Teclas F e L`):** Os materiais das malhas da cena foram configurados com `THREE.MeshPhongMaterial` (separando luz ambiente, difusa e brilho especular `specular`/`shininess`), e implementamos o acionamento individual das duas fontes principais de luz da cena:
-   * **Fonte de Luz 1 (`Tecla F`) — Lanterna do Jogador (`SpotLight`):** Foco direcional cônico preso à câmera em 1ª pessoa, com projeção de sombras dinâmicas.
-   * **Fonte de Luz 2 (`Tecla L`) — Luminárias do Teto (`PointLight`s):** Conjunto de luzes pontuais posicionadas nas luminárias fluorescentes do teto dos corredores (`level.setLights`), incluindo lâmpadas que piscam.
-
----
-
-## 2. Identificação no Código
-
-* **Definição da Projeção Perspectiva e das 2 Câmeras:** `src/main.js` (linhas 31–41) — criação de `camera` e `cam2` com `new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120)`.
-* **Alternância da Matriz View (`lookAt`) na Câmera 2:** `src/main.js` (função `atualizarCam2`, linhas 195–218) — calcula a posição da câmera externa e aplica `cam2.lookAt(cam2Alvo)`.
-* **Cálculo da Matriz MVP:** `src/main.js` (função `calcularMVP`, linhas 103–109) — multiplica `camAtiva.projectionMatrix * camAtiva.matrixWorldInverse * obj.matrixWorld`.
-* **Modelo de Phong e Fontes de Luz:** `src/main.js` (linhas 43–58 e 81–96) e `src/world/backrooms.js` (função `setLights`, linhas 118–127).
+1. **Integração na Cena 3D Estática:** Posicionamos o personagem do jogador (`playerBody`) parado no corredor principal, olhando para os modelos dispostos em diferentes profundidades no mesmo corredor: o **Cachorro** próximo (a $3,0\text{ m}$), a garrafa de **Água de Amêndoa** em distância média (a $4,8\text{ m}$) e o **Espreitador** ao fundo do corredor (a $8,6\text{ m}$).
+2. **Múltiplas Posições de Câmera (`Tecla C` ou `1` e `2`):**
+   * **Câmera 1 (`camera` — Visão em 1ª Pessoa):** Posicionada na altura dos olhos do personagem parado `(-19.5, 1.65, -16.8)`, olhando para o corredor à frente (`camera.lookAt(-19.5, 1.35, -10.0)`).
+   * **Câmera 2 (`cam2` — Visão da Câmera Externa):** Posicionada no alto do corredor atrás do personagem `(-18.75, 2.45, -19.8)`, olhando para o personagem parado e para os modelos à frente (`cam2.lookAt(-19.45, 1.2, -13.0)`), alterando efetivamente a Matriz *View* (`matrixWorldInverse`).
+3. **Projeção Perspectiva e Matriz MVP (`src/main.js`):** Ambas as câmeras utilizam `THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120)`. Pela disposição dos modelos no corredor (Cachorro a $3\text{ m}$ e Espreitador a $8,6\text{ m}$), demonstra-se claramente o encurtamento perspectivo sobre objetos próximos e distantes. No código, a função `calcularMVP(obj, camAtiva)` realiza explicitamente a multiplicação `Projection * View * Model`.
+4. **Iluminação de Phong e Duas Fontes de Luz Controláveis (`Teclas F e L`):** Os materiais das malhas utilizam `THREE.MeshPhongMaterial` (luz ambiente + difusa + especular), com duas fontes de luz acionáveis individualmente pelo teclado:
+   * **Fonte de Luz 1 (`Tecla F`) — Lanterna do Personagem (`SpotLight`):** Foco direcional cônico acoplado à visão do personagem, gerando sombras e brilho especular.
+   * **Fonte de Luz 2 (`Tecla L`) — Luminárias do Teto (`PointLight`s):** Luzes pontuais distribuídas no teto dos corredores (`level.setLights`).
 
 ---
 
-## 3. Controles para Demonstração Técnica
+## 2. Identificação no Código (`src/main.js` e `src/world/backrooms.js`)
 
-| Tecla | Função na Demonstração |
+* **Definição das 2 Câmeras e da Matriz de Projeção Perspectiva:** `src/main.js` (linhas 27–42) — `new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120)`.
+* **Aplicação explícita da Matriz MVP:** `src/main.js` (função `calcularMVP`, linhas 99–107) — `matMVP.multiplyMatrices(camAtiva.projectionMatrix, camAtiva.matrixWorldInverse).multiply(obj.matrixWorld)`.
+* **Modelo de Phong e Fontes de Luz:** `src/main.js` (linhas 46–60 e 81–96) e `src/world/backrooms.js` (função `setLights`, linhas 112–121).
+
+---
+
+## 3. Comandos para a Demonstração Técnica
+
+| Tecla | Ação |
 |---|---|
-| **`W A S D` / `Shift`** | Movimentação e corrida pelo cenário |
-| **`C`** | Alterna entre **Câmera 1 (1ª Pessoa)** e **Câmera 2 (Visão Externa)** |
+| **`C`** (ou **`1`** / **`2`**) | Alterna entre **Câmera 1 (Visão 1ª Pessoa)** e **Câmera 2 (Visão Externa com o personagem parado)** |
 | **`F`** | Liga / desliga a **Fonte de Luz 1 (Lanterna `SpotLight`)** |
 | **`L`** | Liga / desliga a **Fonte de Luz 2 (Luminárias do Teto `PointLight`)** |
-| **`V` / `1, 2, 3`** | Modo inspeção dos modelos 3D (Cachorro, Espreitador e Item) |
-| **`Esc`** | Menu de pausa com a lista de atalhos |
+| **`V`** | Alterna para câmera livre no mouse (`OrbitControls`) para inspecionar a cena estática |
+| **`H`** | Mostra / oculta eixos (`AxesHelper`), grade e caixas delimitadoras |
+| **`P`** | Salva captura de tela (`.png`) |
+| **`Esc`** | Abre / fecha o menu de comandos |

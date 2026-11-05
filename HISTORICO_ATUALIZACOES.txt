@@ -11,41 +11,42 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
 --------------------------------------------------------------------------------
 1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-3-simples)
 --------------------------------------------------------------------------------
-[A] CENÁRIO E MUNDO 3D (src/world/)
+[A] CENÁRIO E MODELOS 3D ESTÁTICOS (src/world/ e src/characters/)
   - Labirinto 3D das Backrooms (48m x 48m, células de 3x3m, pé-direito de 3m)
-    gerado a partir da matriz de texto em `src/world/map.js`.
-  - Paredes e rodapés otimizados com `THREE.InstancedMesh` (`src/world/backrooms.js`).
-  - Texturas 100% procedurais geradas via Canvas 2D (`src/world/textures.js`).
-  - Objetos de cenário (`src/world/props.js`): cadeira de escritório (em pé e
-    tombada), pilhas de caixas, placa de "piso molhado" e garrafa de Água de
-    Amêndoa (`LatheGeometry`).
+    gerado a partir da planta em `src/world/map.js` e `src/world/backrooms.js`.
+  - Texturas procedurais geradas via Canvas 2D (`src/world/textures.js`).
+  - Objetos de cenário (`src/world/props.js`): cadeiras de escritório, caixas,
+    placa de piso molhado e garrafa de Água de Amêndoa (`LatheGeometry`).
+  - Personagens posicionados de forma estática (sem animações) no corredor
+    principal para evidenciar a Projeção Perspectiva sobre objetos próximos e
+    distantes:
+      * Personagem do Jogador (`playerBody`, `src/characters/mannequin.js`)
+        parado em `(-19.5, 0, -16.8)`.
+      * Cachorro (`dog`, `assets/models/cachorro.glb`) próximo, a 3,0 m do
+        personagem `(-19.2, 0, -13.8)`.
+      * Garrafa de Água de Amêndoa (`level.item`) em distância média, a 4,8 m
+        `(-19.85, 0, -12.0)`.
+      * Espreitador (`stalker`, `src/characters/stalker.js`) distante, a 8,6 m
+        no fundo do corredor `(-19.5, 0, -8.2)`.
 
-[B] PERSONAGENS E IA (src/characters/ e src/chaser.js)
-  - Cachorro (`assets/models/cachorro.glb` + `src/characters/dog.js`):
-    Modelo autoral feito no Blender pelo grupo, animado via código e perseguindo
-    o jogador usando Busca em Largura (BFS) na grade do mapa (`src/chaser.js`).
-  - Espreitador (`src/characters/stalker.js`):
-    Inimigo final humanoide (~2,6m) construído em código com primitivas em
-    hierarquia articulada.
-  - Manequim / Corpo do Jogador (`src/characters/mannequin.js`):
-    Boneco de 1,75m usado como referência no Modo Inspeção e como corpo visível
-    do jogador quando a Câmera 2 está ativa.
-
-[C] CÂMERAS, PROJEÇÃO PERSPECTIVA E ILUMINAÇÃO (Entrega 3 — Versão Simples)
-  - Duas Posições de Câmera (`Tecla C`):
-      1. Câmera 1 (`camera`): Visão em 1ª pessoa (olhos do jogador a 1,65m).
-      2. Câmera 2 (`cam2`): Visão externa alta acompanhando o corredor atrás do
-         jogador (a 2,45m de altura), mostrando o jogador andando pelo cenário
-         e atualizando a Matriz View com `cam2.lookAt(...)`.
+[B] CÂMERAS, PROJEÇÃO PERSPECTIVA E ILUMINAÇÃO (src/main.js)
+  - Duas Posições de Câmera Fixas (`Tecla C` ou `1` e `2`):
+      1. Câmera 1 (`camera`): Visão em 1ª Pessoa nos olhos do personagem parado
+         `(-19.5, 1.65, -16.8)` olhando para o corredor à frente.
+      2. Câmera 2 (`cam2`): Visão da Câmera Externa no alto do corredor atrás do
+         personagem `(-18.75, 2.45, -19.8)`, mostrando o personagem parado e os
+         modelos iluminados à frente dele.
+      * Opcionalmente, a `Tecla V` permite girar uma câmera livre (`OrbitControls`)
+        com o mouse ao redor da cena estática.
   - Projeção Perspectiva e Matriz MVP (`src/main.js`):
       - Uso de `THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120)`
-        e função `calcularMVP(obj, camAtiva)` que explicita a multiplicação
+        e função `calcularMVP(obj, camAtiva)` que multiplica explicitamente
         `Projection * View * Model`.
   - Iluminação de Phong e Duas Fontes de Luz Controláveis (`Teclas F e L`):
-      - Aplicação direta de `THREE.MeshPhongMaterial` nas malhas da cena.
-      - Fonte de Luz 1 (`Tecla F`): Lanterna do jogador (`SpotLight` com sombra).
-      - Fonte de Luz 2 (`Tecla L`): Luminárias fluorescentes do teto (`PointLight`s
-        controladas por `level.setLights`).
+      - Aplicação de `THREE.MeshPhongMaterial` nas malhas da cena.
+      - Fonte de Luz 1 (`Tecla F`): Lanterna do personagem (`SpotLight` com sombra).
+      - Fonte de Luz 2 (`Tecla L`): Luminárias do teto (`PointLight`s controladas
+        por `level.setLights`).
 
 --------------------------------------------------------------------------------
 2. HISTÓRICO DETALHADO DE COMMITS E ATUALIZAÇÕES
@@ -54,9 +55,6 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
 [COMMIT 1] — 8f4ea30 (04/11/2026)
   Autor: Douglas Rosa
   Mensagem: "Entrega 1: cena Backrooms, Cachorro e Espreitador"
-  O que foi incluído:
-    - Cena 3D completa das Backrooms, Cachorro (.glb com perseguição BFS),
-      Espreitador hierárquico, objetos de cenário, modo inspeção e JOGAR.html.
 
 [COMMIT 2] — ff81f78 (05/11/2026)
   Autor: Leonardo José de Castro
@@ -65,33 +63,35 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
 [COMMITS 3 e 4 na main] — f6768f9 / 5da00cd (05/11/2026)
   Autor: Leonardo José de Castro
   O que foi incluído:
-    - Versão completa da Entrega 3 na branch `main` e criação do
-      `HISTORICO_ATUALIZACOES.txt`.
+    - Versão interativa na branch `main` e criação do `HISTORICO_ATUALIZACOES.txt`.
 
-[BRANCH `entrega-3-simples`] — (05/11/2026)
+[COMMIT 5 na branch `entrega-3-simples`] — 92b078e (05/11/2026)
+  Autor: Leonardo José de Castro
+  Mensagem: "Entrega 3 (versao simples): 2 cameras (C) e 2 fontes de luz (F e L)"
+
+[ATUALIZAÇÃO — MODO VISUALIZAÇÃO ESTÁTICA NA `entrega-3-simples`] — (05/11/2026)
   Autor: Leonardo José de Castro
   Arquivos modificados: `src/main.js`, `src/world/backrooms.js`, `index.html`,
-  `JOGAR.html`, `tools/build.mjs`, `docs/relatorio_entrega3.md`, `HISTORICO_ATUALIZACOES.txt`
+  `JOGAR.html`, `docs/relatorio_entrega3.md`, `HISTORICO_ATUALIZACOES.txt`
   O que foi incluído / modificado:
-    - Criação de uma versão enxuta, direta e didática da Entrega 3 mantendo o
-      exato estilo de código da Entrega 1 (~50 linhas adicionadas no `main.js`):
-      * 2 POVs de câmera alternáveis na `Tecla C` (1ª Pessoa <-> Câmera Externa).
-      * 2 Fontes de Luz controláveis individualmente: `Tecla F` (Lanterna) e
-        `Tecla L` (Luzes do Teto).
-      * Uso direto de `MeshPhongMaterial` e função explícita `calcularMVP()`.
-      * Atualização do menu `ESC`, do `JOGAR.html` e do relatório simplificado.
+    - Cena 3D transformada em visualização 100% estática (sem animações de
+      perseguição, respiração ou piscada de luzes), ideal para demonstrar os
+      requisitos da Entrega 3.
+    - Personagem parado no corredor sendo visto pelas duas câmeras fixas (`Tecla C`
+      ou `1` e `2`: Visão 1ª Pessoa e Visão da Câmera Externa), enquadrando ao
+      mesmo tempo o Cachorro (próximo), o Item (médio) e o Espreitador (distante)
+      para evidenciar a Projeção Perspectiva.
+    - Controle individual das 2 fontes de luz (`Tecla F` para Lanterna e `Tecla L`
+      para Luminárias do Teto) e `Tecla V` para girar com o mouse se desejar.
 
 --------------------------------------------------------------------------------
 3. COMO TESTAR (BRANCH entrega-3-simples)
 --------------------------------------------------------------------------------
-1. Mude para a branch:
-     git checkout entrega-3-simples
-2. Abra o `JOGAR.html` com dois cliques OU rode `python servidor.py`.
-3. Atalhos durante o jogo:
-   - [WASD + Shift] : Andar e correr
-   - [C]            : Alternar entre Câmera 1 (1ª pessoa) e Câmera 2 (Externa)
-   - [F]            : Ligar / Desligar Fonte de Luz 1 (Lanterna)
-   - [L]            : Ligar / Desligar Fonte de Luz 2 (Luminárias do Teto)
-   - [V] e [1,2,3]  : Modo Inspeção dos modelos 3D
-   - [Esc]          : Pausa / Menu de comandos
+1. Abra o `JOGAR.html` com dois cliques OU rode `python servidor.py`.
+2. Atalhos:
+   - [C] ou [1] / [2] : Alternar entre Câmera 1 (1ª Pessoa) e Câmera 2 (Externa)
+   - [F]              : Ligar / Desligar Fonte de Luz 1 (Lanterna)
+   - [L]              : Ligar / Desligar Fonte de Luz 2 (Luminárias do Teto)
+   - [V]              : Câmera livre no mouse (OrbitControls)
+   - [H] / [P] / [Esc]: Eixos e grade / Salvar print (.png) / Menu
 ================================================================================

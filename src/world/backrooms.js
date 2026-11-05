@@ -1,21 +1,19 @@
 // Monta o nível "Backrooms" a partir da planta em map.js:
-// chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos.
+// chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos (versão estática para Entrega 3).
 import * as THREE from 'three';
 import { CELL, WALL_H, COLS, ROWS, cellCenter, forEachCell } from './map.js';
 import { wallpaperTexture, carpetTexture, ceilingTexture, rng } from './textures.js';
 import { createOfficeChair, createBoxStack, createWetSign, createAlmondWater } from './props.js';
 
-// Células que recebem uma luz pontual de verdade (as demais luminárias só "brilham")
+// Células que recebem uma luz pontual de verdade (Fonte de Luz 2 — Luminárias do Teto)
 const LIGHT_CELLS = [
-  [2, 1], [1, 4], [7, 5], [8, 7], [3, 9], [11, 3], [13, 1], [10, 11], [13, 12], [6, 13],
+  [1, 2], [1, 4], [2, 1], [7, 5], [8, 7], [3, 9], [11, 3], [13, 1], [10, 11], [13, 12], [6, 13],
 ];
-const FLICKER_CELLS = ['7,5', '6,13'];
 
 export function buildWorld(scene) {
-  const colliders = [];   // caixas (AABB) no plano XZ usadas na colisão do jogador
-  const occluders = [];   // malhas que bloqueiam a câmera do modo inspeção
-  const props = [];       // objetos do cenário (para os helpers de eixos)
-  const updaters = [];
+  const colliders = [];
+  const occluders = [];
+  const props = [];
   const r = rng(5);
 
   const addBox = (minX, maxX, minZ, maxZ) => colliders.push({ minX, maxX, minZ, maxZ });
@@ -97,24 +95,23 @@ export function buildWorld(scene) {
   panelCells.forEach(({ col, row }, i) => {
     const c = cellCenter(col, row);
     panels.setMatrixAt(i, m.makeTranslation(c.x, WALL_H - 0.02, c.z));
-    const broken = r() < 0.12;
-    panels.setColorAt(i, broken ? dead : white);
+    panels.setColorAt(i, white);
     panelIndex.set(`${col},${row}`, i);
   });
   world.add(panels);
 
-  // ---------- luzes pontuais do teto (Luz 2 — algumas piscam) ----------
+  // ---------- luzes pontuais do teto (Fonte de Luz 2 — estáticas) ----------
   const lights = [];
   let lightsOn = true;
   for (const [col, row] of LIGHT_CELLS) {
     const key = `${col},${row}`;
     const p = cellCenter(col, row, WALL_H - 0.25);
-    const light = new THREE.PointLight(0xfff0c8, 9, 11, 2);
+    const light = new THREE.PointLight(0xfff0c8, 10, 12, 2);
     light.position.copy(p);
     world.add(light);
     const idx = panelIndex.get(key);
     if (idx !== undefined) panels.setColorAt(idx, white);
-    lights.push({ light, idx, base: light.intensity, flicker: FLICKER_CELLS.includes(key), seed: r() * 10 });
+    lights.push({ light, idx });
   }
   panels.instanceColor.needsUpdate = true;
 
@@ -129,25 +126,6 @@ export function buildWorld(scene) {
     }
     panels.instanceColor.needsUpdate = true;
   }
-
-  const tmpColor = new THREE.Color();
-  updaters.push((t) => {
-    if (!lightsOn) return;
-    let changed = false;
-    for (const L of lights) {
-      if (!L.flicker) continue;
-      const tt = t + L.seed;
-      const buzz = Math.sin(tt * 23) * Math.sin(tt * 7.3 + 1) * Math.sin(tt * 3.1);
-      const blackout = tt % 7 > 6.2;
-      const k = blackout ? 0.03 : buzz < -0.3 ? 0.25 : 1;
-      L.light.intensity = L.base * k;
-      if (L.idx !== undefined) {
-        panels.setColorAt(L.idx, tmpColor.copy(white).multiplyScalar(0.15 + 0.85 * k));
-        changed = true;
-      }
-    }
-    if (changed) panels.instanceColor.needsUpdate = true;
-  });
 
   // ---------- pilares e obstáculos ----------
   const pillarTex = wallpaperTexture();
@@ -189,11 +167,10 @@ export function buildWorld(scene) {
     }
   }
 
-  // ---------- item coletável ----------
+  // ---------- item coletável (estático) ----------
   const item = createAlmondWater();
   forEachCell((ch, col, row) => { if (ch === 'I') item.position.copy(cellCenter(col, row)); });
   world.add(item);
-  updaters.push((t) => item.userData.update(t));
 
   // posições especiais da planta
   const markers = {};
@@ -204,7 +181,7 @@ export function buildWorld(scene) {
     setLights,
     get lightsOn() { return lightsOn; },
     size: { W, D },
-    update: (t) => updaters.forEach((fn) => fn(t)),
+    update: () => {},
     addFromObject,
   };
 }
