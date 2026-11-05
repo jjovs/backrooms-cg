@@ -59,6 +59,9 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
           * Tecla F: Luz 1 — Lanterna Tática (`SpotLight` com sombra dinâmica).
           * Tecla L: Luz 2 — Luminárias Fluorescentes do Teto (`10x PointLight`).
           * Tecla K: Luz 3 — Iluminação Ambiente (`HemisphereLight`).
+  - Menu de Pausa (`ESC`) e `JOGAR.html` sincronizado:
+      - Ao apertar `ESC` durante o jogo, o menu exibe a lista completa e
+        organizada de todos os comandos/atalhos disponíveis.
 
 --------------------------------------------------------------------------------
 2. HISTÓRICO DETALHADO DE COMMITS E ATUALIZAÇÕES
@@ -90,8 +93,9 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
       `JOGAR.html` à mão, preservação do `window.app`), estrutura de pastas e
       fluxo de build para que qualquer agente de IA trabalhe com contexto total.
 
-[ATUALIZAÇÃO / ENTREGA 3] — (05/11/2026)
+[COMMIT 3] — f6768f9 (05/11/2026)
   Autor: Leonardo José de Castro (castro-leonardo)
+  Mensagem: "feat(entrega3): pipeline MVP, camera CCTV, iluminacao Phong e HISTORICO_ATUALIZACOES.txt"
   O que foi incluído / modificado:
     - `src/materials.js` (NOVO): Implementação do Modelo de Iluminação de Phong
       (`THREE.MeshPhongMaterial` com componentes Ambiente, Difusa e Especular
@@ -123,15 +127,29 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
         automática no `Agents.md` para que futuras alterações sempre atualizem
         este arquivo `.txt`.
 
+[ATUALIZAÇÃO — TELA ESC DE ATALHOS E BUILD JOGAR.HTML] — (05/11/2026)
+  Autor: Leonardo José de Castro (castro-leonardo)
+  Arquivos modificados: `index.html`, `tools/build.mjs`, `JOGAR.html`, `HISTORICO_ATUALIZACOES.txt`
+  O que foi incluído / modificado:
+    - `index.html`: Detalhamento completo e individual de todos os comandos/atalhos
+      possíveis na tela de menu que aparece ao pressionar `ESC` (`WASD`, `Shift`,
+      `C`, `[ e ]`, `F`, `L`, `K`, `N`, `T`, `V`, `1 2 3`, `H`, `M`, `P`, `Esc`).
+    - `tools/build.mjs`: Adicionado fallback nativo em Node.js (zero dependências)
+      para que `npm run build` (`node tools/build.mjs`) funcione e atualize o
+      `JOGAR.html` mesmo sem `esbuild` instalado em `node_modules`.
+    - `JOGAR.html`: Regerado e sincronizado com todas as novidades da Entrega 3
+      e com a nova tela de comandos no `ESC`.
+
 --------------------------------------------------------------------------------
 3. COMO TESTAR AS NOVIDADES NO SEU COMPUTADOR
 --------------------------------------------------------------------------------
 1. Atualize sua branch local:
      git pull
-2. Rode o servidor local na pasta do projeto:
+2. Você pode abrir o `JOGAR.html` direto com dois cliques no navegador, OU rodar
+   o servidor local na pasta do projeto:
      python servidor.py
-   (e abra http://localhost:8000 no navegador, ou use a extensão Live Server).
-3. Atalhos principais durante o jogo:
+   (e abrir http://localhost:8000 no navegador, ou usar a extensão Live Server).
+3. Atalhos principais durante o jogo (também visíveis ao apertar ESC):
    - [WASD + Shift] : Andar e correr
    - [C]            : Alternar Câmera 1 (1ª Pessoa) <-> Câmera 2 (CCTV no Teto)
    - [ e ]          : Diminuir / Aumentar FOV da Projeção Perspectiva
@@ -141,5 +159,6 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
    - [N]            : Alternar Sombreamento Phong <-> PBR
    - [T]            : Mostrar / Ocultar Painel Técnico com Matrizes View, Projection e MVP
    - [V] e [1,2,3]  : Modo Inspeção Orbital dos modelos 3D
+   - [H] / [M] / [P]: Helpers (eixos/caixas) / Som ambiente / Captura de tela (.png)
+   - [Esc]          : Pausa o jogo e exibe a lista completa de comandos
 ================================================================================
-

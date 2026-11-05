@@ -28,24 +28,24 @@
       animation: grain .5s steps(4) infinite; }
     @keyframes grain { 0%{transform:translate(0,0)} 25%{transform:translate(-3%,2%)} 50%{transform:translate(2%,-3%)} 75%{transform:translate(-2%,-1%)} }
 
-    /* menu */
-    #menu { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(12,10,4,.72); z-index: 20; }
+    /* menu (aparece no início e ao apertar ESC) */
+    #menu { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(12,10,4,.76); z-index: 20; }
     body:not([data-mode="menu"]) #menu { display: none; }
-    .card { width: min(620px, calc(100vw - 32px)); padding: 28px 32px; border: 1px solid #5c5129;
-      background: rgba(20,17,8,.94); box-shadow: 0 0 60px rgba(255,211,77,.08); max-height: 92vh; overflow-y: auto; }
-    .card h1 { margin: 0 0 4px; font-size: clamp(28px, 6vw, 42px); letter-spacing: .12em; color: var(--accent);
+    .card { width: min(650px, calc(100vw - 32px)); padding: 24px 28px; border: 1px solid #5c5129;
+      background: rgba(20,17,8,.95); box-shadow: 0 0 60px rgba(255,211,77,.08); max-height: 94vh; overflow-y: auto; }
+    .card h1 { margin: 0 0 4px; font-size: clamp(26px, 5vw, 38px); letter-spacing: .12em; color: var(--accent);
       text-shadow: 0 0 18px rgba(255,211,77,.35); }
-    .card .sub { margin: 0 0 18px; color: var(--dim); font-size: 13px; line-height: 1.4; }
-    .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-    button { font: inherit; font-weight: bold; padding: 11px 18px; cursor: pointer; border: 1px solid var(--accent);
+    .card .sub { margin: 0 0 16px; color: var(--dim); font-size: 13px; line-height: 1.4; }
+    .btns { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    button { font: inherit; font-weight: bold; padding: 10px 18px; cursor: pointer; border: 1px solid var(--accent);
       background: var(--accent); color: #1a1505; letter-spacing: .05em; }
     button.ghost { background: transparent; color: var(--accent); }
     button:hover { filter: brightness(1.1); }
-    .keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 12.5px; color: var(--dim); }
+    .keys { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; font-size: 12.5px; color: var(--dim); align-items: center; }
     .keys .sec { grid-column: 1 / -1; color: var(--accent); font-weight: bold; margin-top: 8px; font-size: 11.5px;
       text-transform: uppercase; letter-spacing: .08em; border-bottom: 1px solid #3d351b; padding-bottom: 2px; }
     kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid #6b5f33; border-bottom-width: 2px;
-      color: var(--ink); text-align: center; font-family: inherit; font-size: 11.5px; }
+      color: var(--ink); text-align: center; font-family: inherit; font-size: 11.5px; background: rgba(255,255,255,.04); }
 
     /* HUD */
     #crosshair { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%;
@@ -113,8 +113,8 @@
   <div id="stats">carregando…</div>
   <div id="rec">REC · CAM 01</div>
   <div id="help">
-    <span class="only-play"><kbd>WASD</kbd> andar · <kbd>Shift</kbd> correr · <kbd>C</kbd> câmera (1ª Pessoa ↔ CCTV) · <kbd>[</kbd><kbd>]</kbd> FOV perspectiva · <kbd>F</kbd> lanterna · <kbd>L</kbd> luzes teto · <kbd>K</kbd> luz ambiente · <kbd>N</kbd> Phong/PBR · <kbd>T</kbd> painel MVP · <kbd>V</kbd> inspeção</span>
-    <span class="only-inspect"><kbd>1</kbd> Cachorro · <kbd>2</kbd> Espreitador · <kbd>3</kbd> Item · arraste p/ girar · scroll p/ zoom · <kbd>F</kbd><kbd>L</kbd><kbd>K</kbd> luzes · <kbd>N</kbd> Phong/PBR · <kbd>H</kbd> eixos/grade · <kbd>V</kbd> voltar a jogar</span>
+    <span class="only-play"><kbd>WASD</kbd> andar · <kbd>Shift</kbd> correr · <kbd>C</kbd> câmera (1ª Pessoa ↔ CCTV) · <kbd>[</kbd><kbd>]</kbd> FOV perspectiva · <kbd>F</kbd> lanterna · <kbd>L</kbd> luzes teto · <kbd>K</kbd> luz ambiente · <kbd>N</kbd> Phong/PBR · <kbd>T</kbd> painel MVP · <kbd>V</kbd> inspeção · <kbd>Esc</kbd> menu/atalhos</span>
+    <span class="only-inspect"><kbd>1</kbd> Cachorro · <kbd>2</kbd> Espreitador · <kbd>3</kbd> Item · arraste p/ girar · scroll p/ zoom · <kbd>F</kbd><kbd>L</kbd><kbd>K</kbd> luzes · <kbd>N</kbd> Phong/PBR · <kbd>H</kbd> eixos/grade · <kbd>V</kbd> voltar a jogar · <kbd>Esc</kbd> menu</span>
   </div>
   <div id="inspect-panel"></div>
   <div id="tech-panel"></div>
@@ -129,21 +129,26 @@
         <button id="inspect-btn" class="ghost">Modo inspeção</button>
       </div>
       <div class="keys">
-        <div class="sec">Movimentação e Câmeras (Matriz View e Projection)</div>
-        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Shift</kbd></span><span>andar e correr (mouse olha em volta)</span>
-        <span><kbd>C</kbd></span><span>alterna <strong>Câmera 1 (1ª Pessoa)</strong> ↔ <strong>Câmera 2 (CCTV Segurança no Teto)</strong></span>
-        <span><kbd>[</kbd> / <kbd>]</kbd></span><span>ajusta ângulo de abertura (FOV) da <strong>Matriz de Projeção Perspectiva</strong></span>
-        <span><kbd>V</kbd> e <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span><span>modo inspeção orbital (Cachorro / Espreitador / Item)</span>
+        <div class="sec">Movimentação e Câmeras (Matrizes View e Projection)</div>
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span>andar pelo cenário (mouse olha em volta)</span>
+        <span><kbd>Shift</kbd></span><span>correr</span>
+        <span><kbd>C</kbd></span><span>alterna <strong>Câmera 1 (1ª Pessoa)</strong> ↔ <strong>Câmera 2 (CCTV de Segurança no Teto)</strong></span>
+        <span><kbd>[</kbd> e <kbd>]</kbd></span><span>diminui / aumenta o ângulo <strong>FOV</strong> da <strong>Matriz de Projeção Perspectiva</strong> (35° a 105°)</span>
 
-        <div class="sec">Iluminação de Phong e Fontes de Luz</div>
+        <div class="sec">Iluminação de Phong e Fontes de Luz Individuais</div>
         <span><kbd>F</kbd></span><span>liga/desliga <strong>Luz 1: Lanterna Tática (SpotLight)</strong></span>
-        <span><kbd>L</kbd></span><span>liga/desliga <strong>Luz 2: Luminárias do Teto (PointLights)</strong></span>
+        <span><kbd>L</kbd></span><span>liga/desliga <strong>Luz 2: Luminárias Fluorescentes do Teto (10 PointLights)</strong></span>
         <span><kbd>K</kbd></span><span>liga/desliga <strong>Luz 3: Iluminação Ambiente (HemisphereLight)</strong></span>
-        <span><kbd>N</kbd></span><span>alterna sombreamento <strong>Modelo de Phong</strong> ↔ <strong>PBR Standard</strong></span>
+        <span><kbd>N</kbd></span><span>alterna sombreamento em tempo real: <strong>Modelo de Phong</strong> ↔ <strong>PBR Standard</strong></span>
 
-        <div class="sec">Depuração e Telemetria</div>
-        <span><kbd>T</kbd></span><span>mostra/oculta painel técnico (Matrizes View, Projection e MVP ao vivo)</span>
-        <span><kbd>H</kbd> / <kbd>M</kbd> / <kbd>P</kbd></span><span>eixos e caixas delimitadoras / som ambiente / captura de tela (.png)</span>
+        <div class="sec">Inspeção 3D, Painel Técnico MVP e Utilitários</div>
+        <span><kbd>T</kbd></span><span>mostra/oculta o <strong>Painel Técnico da Entrega 3</strong> (Matrizes View, Projection e MVP ao vivo)</span>
+        <span><kbd>V</kbd></span><span>alterna entre Modo Jogo ↔ Modo Inspeção Orbital</span>
+        <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span><span>inspecionar modelos 3D: <strong>1</strong> Cachorro · <strong>2</strong> Espreitador · <strong>3</strong> Água de Amêndoa</span>
+        <span><kbd>H</kbd></span><span>mostra/oculta eixos locais, grade do mapa e caixas delimitadoras (Bounding Box)</span>
+        <span><kbd>M</kbd></span><span>liga/desliga som ambiente procedural (zumbido das lâmpadas)</span>
+        <span><kbd>P</kbd></span><span>salva captura de tela (.png)</span>
+        <span><kbd>Esc</kbd></span><span>pausa o jogo e abre esta tela de comandos</span>
       </div>
     </div>
   </div>
