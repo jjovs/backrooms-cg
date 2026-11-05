@@ -1,4 +1,8 @@
-// Ponto de entrada: renderizador, cena, luzes, personagens, modos de câmera e HUD.
+// ============================================================================
+// Ponto de entrada principal (Entrega 3):
+// Renderizador WebGL2, Pipeline MVP (Model-View-Projection), Múltiplas Câmeras,
+// Projeção Perspectiva, Modelo de Iluminação de Phong e Múltiplas Fontes de Luz.
+// ============================================================================
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildWorld } from './world/backrooms.js';
@@ -10,6 +14,7 @@ import { Chaser } from './chaser.js';
 import { createMannequin } from './characters/mannequin.js';
 import { Player } from './player.js';
 import { Hum } from './audio.js';
+import { setupSceneMaterials } from './materials.js';
 
 // ---------------- renderizador ----------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -28,13 +33,55 @@ const FOG = 0x2e2612;
 scene.background = new THREE.Color(FOG);
 scene.fog = new THREE.FogExp2(FOG, 0.05);
 
+// ============================================================================
+// 1. PROJEÇÃO PERSPECTIVA E MÚLTIPLAS CÂMERAS (Matrizes Projection e View)
+// ============================================================================
+// A projeção perspectiva utiliza um frustum piramidal definido por:
+//   - fov (Field of View vertical em graus)
+//   - aspect (razão largura / altura da tela)
+//   - near e far (planos de recorte frontal e traseiro)
+// A matriz Projection (P) achata as coordenadas 3D para o espaço de recorte
+// homogêneo (Clip Space), onde w_clip = -z_view. Após a divisão perspectiva
+// (x_ndc = x_clip / w_clip, y_ndc = y_clip / w_clip), objetos mais distantes
+// (maior |z_view|) sofrem encurtamento perspectivo e convergem para o ponto de fuga.
+
+// Câmera 1: Primeira Pessoa (visão subjetiva ao nível dos olhos do jogador: y = 1,65 m)
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
-scene.add(camera);   // a câmera entra na cena para "carregar" a lanterna
+camera.name = 'Cam01_PrimeiraPessoa';
+scene.add(camera);   // adicionada à cena para carregar a lanterna (SpotLight)
 
-scene.add(new THREE.HemisphereLight(0xfff0c0, 0x4a3c18, 0.9));
+// Câmera 2: Câmera de Segurança CCTV (instalada no alto do teto: y = 2,72 m)
+// Possui matriz View (camCCTV.matrixWorldInverse) e Projection próprias.
+const camCCTV = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 120);
+camCCTV.name = 'Cam02_CCTV_Teto';
+scene.add(camCCTV);
 
-// lanterna presa à câmera (única luz com sombra, para manter o desempenho)
+// Estado de seleção entre as câmeras de jogo ('fp' = Câmera 1 | 'cctv' = Câmera 2)
+let activeCamMode = 'fp';
+function getActivePlayCamera() {
+  return activeCamMode === 'cctv' ? camCCTV : camera;
+}
+
+// Atualiza explicitamente a Matriz de Projeção Perspectiva (P) ao alterar o FOV (teclas [ e ])
+function adjustPerspectiveFOV(deltaDeg) {
+  const cam = mode === 'inspect' ? camera : getActivePlayCamera();
+  cam.fov = THREE.MathUtils.clamp(cam.fov + deltaDeg, 35, 105);
+  cam.updateProjectionMatrix(); // Recalcula a matriz 4x4 cam.projectionMatrix (P)
+}
+
+// ============================================================================
+// 2. MÚLTIPLAS FONTES DE LUZ (Ativação/Desativação Individual: F, L, K)
+// ============================================================================
+// Luz 3 (Tecla K): Iluminação Ambiente global (HemisphereLight) — garante a
+// componente ambiente (I_a * k_a) nas superfícies não atingidas diretamente.
+const ambientLight = new THREE.HemisphereLight(0xfff0c0, 0x4a3c18, 0.9);
+ambientLight.name = 'Luz3_Ambiente_Hemisphere';
+scene.add(ambientLight);
+
+// Luz 1 (Tecla F): Lanterna Tática presa à câmera do jogador (SpotLight) —
+// fonte cônica direcional com sombras dinâmicas e forte brilho especular.
 const flashlight = new THREE.SpotLight(0xfff6e0, 30, 22, 0.48, 0.55, 1.6);
+flashlight.name = 'Luz1_Lanterna_SpotLight';
 flashlight.position.set(0.15, -0.12, 0);
 flashlight.target.position.set(0.05, -0.08, -1);
 flashlight.castShadow = true;
@@ -44,6 +91,7 @@ flashlight.shadow.camera.far = 22;
 flashlight.shadow.bias = -0.0005;
 camera.add(flashlight, flashlight.target);
 
+// Luz 2 (Tecla L): Luminárias Fluorescentes do Teto (10 PointLights criadas em buildWorld)
 // ---------------- nível e personagens ----------------
 const level = buildWorld(scene);
 
@@ -64,9 +112,48 @@ dog.rotation.y = -Math.PI / 2;                // olhando para oeste (-X), de fre
 scene.add(dog);
 const chaser = new Chaser(dog, { speed: 2.3, wakeDistance: 14, catchDistance: 1.1 });
 
-const mannequin = createMannequin();
+// Manequim de referência do modo inspeção (com placa de 1,75 m)
+const mannequin = createMannequin({ showLabel: true });
 mannequin.visible = false;
 scene.add(mannequin);
+
+// Avatar 3D do jogador (visível na Câmera 2 - CCTV para enxergar o jogador no corredor)
+const playerAvatar = createMannequin({ showLabel: false, color: 0x8b7e58 });
+playerAvatar.visible = false;
+scene.add(playerAvatar);
+
+// Modelo físico da câmera de segurança CCTV presa no teto
+const cctvFixture = new THREE.Group();
+cctvFixture.name = 'Câmera CCTV Física';
+{
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.4, metalness: 0.6 });
+  const lensMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.1, metalness: 0.9 });
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0xff2222, toneMapped: false });
+  const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.18, 10), bodyMat);
+  mount.position.y = 0.12;
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.24), bodyMat);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 14), lensMat);
+  lens.rotation.x = Math.PI / 2;
+  lens.position.z = 0.13;
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 8), ledMat);
+  led.position.set(0.045, 0.03, 0.125);
+  cctvFixture.add(mount, housing, lens, led);
+  scene.add(cctvFixture);
+}
+
+// ============================================================================
+// 3. APLICAÇÃO DO MODELO DE ILUMINAÇÃO DE PHONG (Entrega 3 — Tecla N)
+// ============================================================================
+// Converte e prepara todos os materiais da cena para THREE.MeshPhongMaterial
+// (Luz Ambiente + Difusa de Lambert + Especular de Blinn-Phong via vetores normais),
+// permitindo alternar em tempo real com PBR (MeshStandardMaterial) na tecla N.
+let shadingMode = 'phong';
+setupSceneMaterials(scene, shadingMode);
+
+function toggleShadingModel() {
+  shadingMode = shadingMode === 'phong' ? 'pbr' : 'phong';
+  setupSceneMaterials(scene, shadingMode);
+}
 
 // ---------------- jogador ----------------
 const player = new Player(camera, renderer.domElement, level.colliders);
@@ -82,6 +169,128 @@ function measure(obj, target) {
     target.union(_b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
   });
   return target;
+}
+
+// ============================================================================
+// 4. LÓGICA DA CÂMERA 2 (CCTV DE SEGURANÇA) — ATUALIZAÇÃO DA MATRIZ VIEW
+// ============================================================================
+const cctvRay = new THREE.Raycaster();
+const cctvDir = new THREE.Vector3();
+const cctvTarget = new THREE.Vector3();
+const lookDir = new THREE.Vector3();
+let currentCCTVNode = null;
+
+function hasLineOfSight(fromPos, toPos) {
+  cctvDir.subVectors(toPos, fromPos);
+  const dist = cctvDir.length();
+  if (dist < 0.2) return true;
+  cctvDir.normalize();
+  cctvRay.set(fromPos, cctvDir);
+  cctvRay.far = Math.max(0.1, dist - 0.35);
+  return cctvRay.intersectObjects(level.occluders, false).length === 0;
+}
+
+function updateCCTVCamera(dt) {
+  const playerTorso = cctvTarget.set(player.position.x, 1.15, player.position.z);
+
+  // Mantém a câmera CCTV fixa no nó de teto atual enquanto houver linha de visão no corredor;
+  // quando o jogador dobra uma esquina, comuta automaticamente para a câmera CCTV do novo corredor.
+  const distCurrent = currentCCTVNode ? currentCCTVNode.pos.distanceTo(playerTorso) : Infinity;
+  const validCurrent = currentCCTVNode
+    && distCurrent >= 1.1
+    && distCurrent <= 10.5
+    && hasLineOfSight(currentCCTVNode.pos, playerTorso);
+
+  if (!validCurrent) {
+    let bestNode = null;
+    let bestScore = Infinity;
+    for (const node of level.cctvNodes) {
+      const d = node.pos.distanceTo(playerTorso);
+      if (d < 1.2 || d > 11.5) continue;
+      if (!hasLineOfSight(node.pos, playerTorso)) continue;
+      // Prefere um nó no teto a ~4,5 m de distância do jogador para enquadrar bem o corredor
+      const score = Math.abs(d - 4.5);
+      if (score < bestScore) {
+        bestScore = score;
+        bestNode = node;
+      }
+    }
+    currentCCTVNode = bestNode || currentCCTVNode || level.cctvNodes[0];
+  }
+
+  if (currentCCTVNode) {
+    camCCTV.position.copy(currentCCTVNode.pos);
+    // Estabelece o ponto de observação e recalcula a Matriz View (camCCTV.matrixWorldInverse)
+    camCCTV.lookAt(playerTorso);
+    camCCTV.updateMatrixWorld();
+
+    // Posiciona e orienta o modelo 3D físico da câmera CCTV no teto
+    cctvFixture.position.copy(currentCCTVNode.pos);
+    cctvFixture.lookAt(playerTorso);
+  }
+
+  // Atualiza a posição e rotação (Matriz Model) do avatar do jogador para ser visto pela Câmera 2
+  playerAvatar.position.set(player.position.x, 0, player.position.z);
+  camera.getWorldDirection(lookDir);
+  playerAvatar.rotation.y = Math.atan2(lookDir.x, lookDir.z);
+  playerAvatar.visible = mode === 'play' && activeCamMode === 'cctv';
+  cctvFixture.visible = !(mode === 'play' && activeCamMode === 'cctv');
+}
+
+function togglePlayCamera() {
+  activeCamMode = activeCamMode === 'fp' ? 'cctv' : 'fp';
+  document.body.dataset.cam = activeCamMode;
+  $('rec').textContent = activeCamMode === 'cctv'
+    ? `REC · CAM 02 [CCTV SETOR ${currentCCTVNode ? `${currentCCTVNode.col},${currentCCTVNode.row}` : '01'}]`
+    : 'REC · CAM 01 [1ª PESSOA]';
+}
+
+// ============================================================================
+// 5. PIPELINE GRÁFICO: CÁLCULO EXPLÍCITO DA MATRIZ MVP (Model, View, Projection)
+// ============================================================================
+// No pipeline de renderização 3D:
+//   v_clip = P * V * M * v_local = MVP * v_local
+// Onde:
+//   - M (Model Matrix = obj.matrixWorld): transforma do espaço local do objeto para o Mundo.
+//   - V (View Matrix = cam.matrixWorldInverse): transforma do Mundo para o espaço da Câmera.
+//   - P (Projection Matrix = cam.projectionMatrix): projeta do espaço da Câmera para Clip Space.
+const _matMV = new THREE.Matrix4();
+const _matMVP = new THREE.Matrix4();
+const _vec4 = new THREE.Vector4();
+
+function computeMVPForObject(targetObj, activeCam) {
+  targetObj.updateMatrixWorld(true);
+  activeCam.updateMatrixWorld(true);
+
+  const modelMatrix = targetObj.matrixWorld;             // Matriz M (4x4)
+  const viewMatrix = activeCam.matrixWorldInverse;       // Matriz V = M_cam^-1 (4x4)
+  const projectionMatrix = activeCam.projectionMatrix;   // Matriz P (4x4)
+
+  // MV = V * M (transformação composta Model-View)
+  _matMV.multiplyMatrices(viewMatrix, modelMatrix);
+
+  // MVP = P * (V * M) (transformação completa Model-View-Projection)
+  _matMVP.multiplyMatrices(projectionMatrix, _matMV);
+
+  // Projeta um ponto 3D do objeto (centro local y = 0.5 m) na tela plana 2D:
+  _vec4.set(0, 0.5, 0, 1).applyMatrix4(_matMVP);
+  const wClip = _vec4.w !== 0 ? _vec4.w : 1e-6;
+  // Divisão perspectiva: converte Clip Space (x_c, y_c, z_c, w_c) para NDC [-1, 1]
+  const ndcX = _vec4.x / wClip;
+  const ndcY = _vec4.y / wClip;
+  const ndcZ = _vec4.z / wClip;
+  // Mapeamento de Viewport (NDC [-1, 1] -> coordenadas de pixel 2D na tela)
+  const screenX = Math.round((ndcX * 0.5 + 0.5) * innerWidth);
+  const screenY = Math.round((-ndcY * 0.5 + 0.5) * innerHeight);
+
+  return {
+    modelMatrix,
+    viewMatrix,
+    projectionMatrix,
+    mvpMatrix: _matMVP,
+    ndc: { x: ndcX, y: ndcY, z: ndcZ, w: wClip },
+    screen: { x: screenX, y: screenY, inFront: wClip > 0 },
+  };
 }
 
 // ---------------- helpers de depuração (tecla H) ----------------
@@ -172,6 +381,7 @@ function clampInspectCamera() {
 
 // ---------------- modos ----------------
 let mode = 'menu';
+let techPanelOn = true;
 const savedView = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
 const hum = new Hum();
 const $ = (id) => document.getElementById(id);
@@ -195,6 +405,7 @@ function enterInspect(i = selected) {
   mode = 'inspect';
   if (player.locked) player.controls.unlock();
   orbit.enabled = true;
+  playerAvatar.visible = false;
   document.body.dataset.mode = 'inspect';
   focus(i);
 }
@@ -242,8 +453,18 @@ addEventListener('keydown', (e) => {
   switch (e.code) {
     case 'KeyV': mode === 'inspect' ? enterPlay() : enterInspect(); break;
     case 'Digit1': case 'Digit2': case 'Digit3': enterInspect(+e.code.slice(-1) - 1); break;
-    case 'KeyH': setHelpers(!helpers.on); break;
+    case 'KeyC': if (mode === 'play') togglePlayCamera(); break;
+    case 'BracketLeft': adjustPerspectiveFOV(-5); break;
+    case 'BracketRight': adjustPerspectiveFOV(5); break;
     case 'KeyF': flashlight.visible = !flashlight.visible; break;
+    case 'KeyL': level.setCeilingLights(!level.isCeilingLightsOn()); break;
+    case 'KeyK': ambientLight.visible = !ambientLight.visible; break;
+    case 'KeyN': toggleShadingModel(); break;
+    case 'KeyT':
+      techPanelOn = !techPanelOn;
+      document.body.dataset.tech = techPanelOn ? 'on' : 'off';
+      break;
+    case 'KeyH': setHelpers(!helpers.on); break;
     case 'KeyM': hum.toggle(); break;
     case 'KeyP': saveScreenshot(); break;
     case 'Escape': if (mode === 'inspect') { mode = 'menu'; orbit.enabled = false; document.body.dataset.mode = 'menu'; camera.position.copy(savedView.pos); camera.quaternion.copy(savedView.quat); mannequin.visible = selBox.visible = false; } break;
@@ -251,7 +472,8 @@ addEventListener('keydown', (e) => {
 });
 
 function saveScreenshot() {
-  renderer.render(scene, camera);
+  const activeCam = mode === 'inspect' ? camera : getActivePlayCamera();
+  renderer.render(scene, activeCam);
   renderer.domElement.toBlob((blob) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -261,9 +483,22 @@ function saveScreenshot() {
   });
 }
 
-// ---------------- HUD ----------------
+// ---------------- HUD e Painel de Demonstração Técnica (Entrega 3) ----------------
 const deg = (r) => Math.round(THREE.MathUtils.radToDeg(r));
 const f2 = (v) => v.toFixed(2).replace('.', ',');
+
+// Formata uma matriz 4x4 (armazenada em coluna-maior no Three.js) em 4 linhas legíveis
+function formatMatrix4(mat) {
+  const e = mat.elements;
+  const fmt = (n) => (Math.abs(n) < 1e-4 ? ' 0.00' : (n >= 0 ? ' ' : '') + n.toFixed(2)).padStart(6, ' ');
+  return [
+    `[${fmt(e[0])} ${fmt(e[4])} ${fmt(e[8])} ${fmt(e[12])}]`,
+    `[${fmt(e[1])} ${fmt(e[5])} ${fmt(e[9])} ${fmt(e[13])}]`,
+    `[${fmt(e[2])} ${fmt(e[6])} ${fmt(e[10])} ${fmt(e[14])}]`,
+    `[${fmt(e[3])} ${fmt(e[7])} ${fmt(e[11])} ${fmt(e[15])}]`,
+  ].join('\n');
+}
+
 function updateInspectPanel() {
   const s = inspectables[selected];
   const o = s.obj;
@@ -282,6 +517,33 @@ function updateInspectPanel() {
     <p class="hint">Manequim cinza = jogador (1,75 m) para comparar a escala.</p>`;
 }
 
+function updateTechPanel() {
+  if (!techPanelOn || mode !== 'play') return;
+  const activeCam = getActivePlayCamera();
+  const mvpData = computeMVPForObject(dog, activeCam);
+  const badge = (on) => `<span class="val ${on ? 'on' : 'off'}">${on ? 'ON' : 'OFF'}</span>`;
+  const camLabel = activeCamMode === 'cctv'
+    ? `Câmera 2: CCTV Teto (${currentCCTVNode ? `Setor ${currentCCTVNode.col},${currentCCTVNode.row}` : ''})`
+    : 'Câmera 1: 1ª Pessoa (Jogador)';
+
+  $('tech-panel').innerHTML = `
+    <h3>Entrega 3 · Pipeline MVP & Iluminação</h3>
+    <div class="row"><span class="lbl">[C] Câmera Ativa:</span><span class="val">${camLabel}</span></div>
+    <div class="row"><span class="lbl">Posição Câmera (Olho):</span><span class="val">(${f2(activeCam.position.x)}, ${f2(activeCam.position.y)}, ${f2(activeCam.position.z)}) m</span></div>
+    <div class="row"><span class="lbl">[ / ] Projeção Perspectiva:</span><span class="val">FOV ${Math.round(activeCam.fov)}° · aspect ${activeCam.aspect.toFixed(2)}</span></div>
+    <div class="row"><span class="lbl">[N] Modelo Sombreamento:</span><span class="val">${shadingMode === 'phong' ? 'Phong (Amb+Dif+Esp)' : 'PBR (Standard)'}</span></div>
+    <div class="row"><span class="lbl">[F] Luz 1 · Lanterna (Spot):</span>${badge(flashlight.visible)}</div>
+    <div class="row"><span class="lbl">[L] Luz 2 · Teto (10 PointLights):</span>${badge(level.isCeilingLightsOn())}</div>
+    <div class="row"><span class="lbl">[K] Luz 3 · Ambiente (Hemisphere):</span>${badge(ambientLight.visible)}</div>
+    <div class="mat-title">Matriz View (V = M_cam⁻¹) · Espaço do Observador</div>
+    <pre>${formatMatrix4(mvpData.viewMatrix)}</pre>
+    <div class="mat-title">Matriz Projection (P) · Frustum Perspectivo</div>
+    <pre>${formatMatrix4(mvpData.projectionMatrix)}</pre>
+    <div class="mat-title">Matriz MVP (P × V × M) · Alvo: Cachorro → Tela (${mvpData.screen.x}, ${mvpData.screen.y}) px</div>
+    <pre>${formatMatrix4(mvpData.mvpMatrix)}</pre>
+  `;
+}
+
 let hudTimer = 0, frames = 0;
 function updateHud(dt) {
   frames++;
@@ -289,9 +551,11 @@ function updateHud(dt) {
   if (hudTimer < 0.25) return;
   const fps = Math.round(frames / hudTimer);
   frames = 0; hudTimer = 0;
-  const p = camera.position;
-  $('stats').textContent = `${fps} FPS · câmera (${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)})`;
+  const activeCam = mode === 'inspect' ? camera : getActivePlayCamera();
+  const p = activeCam.position;
+  $('stats').textContent = `${fps} FPS · ${activeCam.name} (${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)}) · FOV ${Math.round(activeCam.fov)}°`;
   if (mode === 'inspect') updateInspectPanel();
+  if (mode === 'play') updateTechPanel();
 }
 
 // vinheta vermelha quando o Cachorro está perto
@@ -320,6 +584,7 @@ function frame(dt, t) {
 
   if (mode === 'play' && chaser.update(dt, camera.position)) caught();
   level.update(t);
+  updateCCTVCamera(dt);
   stalker.userData.update(t, dt, camera.position);
   dog.userData.update(t, dt, camera.position, mode === 'play' ? chaser.currentSpeed : 0);
   if (helpers.on) helpers.boxes.forEach((b) => measure(b.obj, b.box));
@@ -327,7 +592,9 @@ function frame(dt, t) {
 
   updateDread();
   updateHud(dt);
-  renderer.render(scene, camera);
+
+  const activeCam = mode === 'inspect' ? camera : getActivePlayCamera();
+  renderer.render(scene, activeCam);
 }
 
 const timer = new THREE.Timer();
@@ -345,10 +612,19 @@ function step(dt) {
 }
 
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
+  const aspect = innerWidth / innerHeight;
+  camera.aspect = aspect;
   camera.updateProjectionMatrix();
+  camCCTV.aspect = aspect;
+  camCCTV.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
 
 // acesso pelo console do navegador (útil para depurar e para gerar as capturas)
-window.app = { THREE, measure, scene, camera, renderer, player, level, stalker, dog, chaser, mannequin, setMode: (m) => { mode = m; document.body.dataset.mode = m; }, flashlight, orbit, focus, enterInspect, setHelpers, step };
+window.app = {
+  THREE, measure, scene, camera, camCCTV, getActivePlayCamera, computeMVPForObject,
+  renderer, player, playerAvatar, level, stalker, dog, chaser, mannequin,
+  setMode: (m) => { mode = m; document.body.dataset.mode = m; },
+  togglePlayCamera, adjustPerspectiveFOV, toggleShadingModel,
+  ambientLight, flashlight, orbit, focus, enterInspect, setHelpers, step,
+};

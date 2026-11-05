@@ -1,5 +1,4 @@
-// Manequim de referência de escala: representa o jogador (1,75 m).
-// Só aparece no modo inspeção, ao lado do objeto selecionado.
+// Manequim de referência de escala (modo inspeção) e avatar do jogador (visível na Câmera 2 - CCTV).
 import * as THREE from 'three';
 
 function labelSprite(text) {
@@ -23,10 +22,10 @@ function labelSprite(text) {
   return s;
 }
 
-export function createMannequin() {
+export function createMannequin({ showLabel = true, color = 0x7f8fa6 } = {}) {
   const root = new THREE.Group();
-  root.name = 'Referência: jogador (1,75 m)';
-  const mat = new THREE.MeshStandardMaterial({ color: 0x7f8fa6, roughness: 0.45, metalness: 0.1 });
+  root.name = showLabel ? 'Referência: jogador (1,75 m)' : 'Avatar do Jogador';
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.1 });
 
   for (const s of [1, -1]) {
     const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 6, 12), mat);
@@ -42,10 +41,12 @@ export function createMannequin() {
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 14), mat);
   head.position.y = 1.64;
   root.add(torso, head);
-  root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
-  const label = labelSprite('Jogador · 1,75 m');
-  label.position.y = 1.95;
-  root.add(label);
+  if (showLabel) {
+    const label = labelSprite('Jogador · 1,75 m');
+    label.position.y = 1.95;
+    root.add(label);
+  }
   return root;
 }

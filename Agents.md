@@ -38,6 +38,13 @@ Qualquer agente de IA que modificar este repositório **DEVE** respeitar as segu
    * O objeto global `window.app` no final de `src/main.js` expõe `THREE`, `scene`, `camera`, `camCCTV`, `renderer`, `player`, `level`, `stalker`, `dog`, `chaser`, `step`, etc. Não remova essas propriedades, pois são usadas para depuração via console e automação de capturas/vídeo.
 5. **Idioma:**
    * Todo o código (comentários, nomes na UI/HUD, relatórios em `docs/`) e comunicação com o usuário devem ser mantidos em **Português (pt-BR)**.
+6. **ATUALIZAÇÃO AUTOMÁTICA OBRIGATÓRIA DO `HISTORICO_ATUALIZACOES.txt`:**
+   * **REGRA CRÍTICA:** Sempre que você (agente de IA) fizer **qualquer alteração, adição de funcionalidade, correção de bug ou commit** no projeto, você **DEVE obrigatoriamente e automaticamente editar o arquivo `HISTORICO_ATUALIZACOES.txt`** (na raiz do repositório) antes de encerrar sua tarefa.
+   * No `HISTORICO_ATUALIZACOES.txt`, adicione um novo bloco no histórico detalhando:
+     1. Data e autor/contexto da alteração;
+     2. Lista dos arquivos criados ou modificados;
+     3. Explicação clara em linguagem acessível do que foi incluído/alterado para que todos os integrantes do grupo fiquem por dentro;
+     4. Atualização do resumo geral (Seção 1 do `.txt`) caso novos controles, mecânicas ou arquivos tenham sido adicionados.
 
 ---
 
@@ -45,7 +52,8 @@ Qualquer agente de IA que modificar este repositório **DEVE** respeitar as segu
 
 ```text
 backrooms-cg/
-├── Agents.md                   # Este guia de contexto para agentes de IA
+├── Agents.md                   # Este guia de contexto e regras para agentes de IA
+├── HISTORICO_ATUALIZACOES.txt  # Log de commits e resumo de tudo que já existe (atualizar sempre!)
 ├── README.md                   # Documentação geral para os integrantes do grupo
 ├── index.html                  # Página principal de desenvolvimento (HUD, Menus, CSS, importmap)
 ├── JOGAR.html                  # Build standalone em arquivo único (gerado via `npm run build`)
@@ -160,7 +168,7 @@ O projeto opera com três modos de visualização:
 
 ---
 
-## 6. Fluxo de Desenvolvimento e Build
+## 6. Fluxo de Desenvolvimento, Build e Checklist de Finalização
 
 ### Rodar em modo de desenvolvimento
 Como o projeto utiliza ES Modules (`<script type="module">`), abrir `index.html` diretamente via `file://` é bloqueado pelo CORS do navegador. Use um servidor HTTP local:
@@ -176,6 +184,11 @@ Sempre que concluir alterações em `src/` ou `index.html` e quiser atualizar o 
 npm install        # instala o esbuild (necessário apenas na 1ª vez no computador)
 npm run build      # executa node tools/build.mjs e atualiza o JOGAR.html
 ```
+
+### Checklist Obrigatório ao Concluir Qualquer Tarefa (Para Agentes de IA)
+1. Verificar a sintaxe dos arquivos modificados (`node --check ...`).
+2. Se `esbuild` estiver instalado, rodar `npm run build` para manter `JOGAR.html` sincronizado.
+3. **Atualizar obrigatoriamente o arquivo `HISTORICO_ATUALIZACOES.txt`** registrando as alterações feitas, os arquivos tocados e o resumo para o grupo.
 
 ### Adicionar novos modelos `.glb` (se necessário no futuro)
 1. Salve o arquivo `.glb` em `assets/models/`.

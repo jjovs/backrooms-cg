@@ -1,0 +1,145 @@
+================================================================================
+          BACKROOMS (COMPUTAÇÃO GRÁFICA - UNIFESP) — HISTÓRICO E STATUS
+================================================================================
+Este arquivo (HISTORICO_ATUALIZACOES.txt) serve para manter todos os integrantes
+do grupo (Douglas, Felipe, Gabriel, João Pedro e Leonardo) atualizados sobre
+o que já foi feito no projeto, o que entrou em cada commit e o que está pronto.
+
+NOTA PARA AGENTES DE IA: Este arquivo DEVE ser atualizado automaticamente sempre
+que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md).
+
+--------------------------------------------------------------------------------
+1. RESUMO DO QUE JÁ EXISTE NO PROJETO HOJE
+--------------------------------------------------------------------------------
+[A] CENÁRIO E MUNDO 3D (src/world/)
+  - Labirinto 3D das Backrooms (48m x 48m, células de 3x3m, pé-direito de 3m)
+    gerado a partir da matriz de texto em `src/world/map.js`.
+  - Paredes e rodapés otimizados com `THREE.InstancedMesh` (`src/world/backrooms.js`).
+  - Texturas 100% procedurais geradas via Canvas 2D (`src/world/textures.js`):
+    papel de parede amarelo, carpete úmido, forro acústico, papelão e rótulos.
+  - Objetos de cenário (`src/world/props.js`): cadeira de escritório (em pé e
+    tombada), pilhas de caixas, placa de "piso molhado" e garrafa de Água de
+    Amêndoa (feita com superfície de revolução `LatheGeometry`).
+
+[B] PERSONAGENS E IA (src/characters/ e src/chaser.js)
+  - Cachorro (`assets/models/cachorro.glb` + `src/characters/dog.js`):
+    Modelo autoral feito no Blender pelo grupo, animado via código (galope,
+    orelhas, língua e respiração). Persegue o jogador pelo labirinto usando
+    algoritmo de Busca em Largura (BFS) na grade do mapa (`src/chaser.js`).
+  - Espreitador (`src/characters/stalker.js` + `src/characters/parts.js`):
+    Inimigo final humanoide (~2,6m) construído 100% em código com ~120 malhas
+    em hierarquia articulada (coluna, costelas, crachá, mandíbula, braços, dedos
+    com garras e pernas). Segue o jogador com a cabeça e possui animação idle.
+  - Manequim / Avatar do Jogador (`src/characters/mannequin.js`):
+    Boneco de 1,75m usado tanto para comparação de escala no Modo Inspeção
+    quanto para representar o corpo do jogador na visão da Câmera 2 (CCTV).
+
+[C] JOGABILIDADE, CÂMERAS, PIPELINE MVP E ILUMINAÇÃO (src/main.js e src/materials.js)
+  - Controle em 1ª pessoa (`src/player.js`) com WASD, corrida (Shift), balanço
+    de cabeça (head bobbing) e colisão circular deslizante contra paredes/objetos.
+  - Som ambiente procedural (`src/audio.js`) via Web Audio API (zumbido 60Hz/120Hz).
+  - Sistema de Múltiplas Câmeras (Entrega 3):
+      1. Câmera 1 (1ª Pessoa - visão dos olhos do jogador a 1,65m).
+      2. Câmera 2 (CCTV de Segurança no Teto a 2,72m - alternada na Tecla C),
+         que seleciona automaticamente a câmera do corredor atual com visão
+         livre para o jogador e recalcula a Matriz View (`lookAt`).
+      3. Modo Inspeção Orbital (`OrbitControls` nas teclas V, 1, 2, 3) com
+         medidas reais em metros e anti-oclusão de parede.
+  - Pipeline MVP e Projeção Perspectiva (Entrega 3):
+      - Cálculo explícito das matrizes Model (M), View (V), Projection (P) e
+        composta MVP = P * V * M em `computeMVPForObject()`.
+      - Ajuste dinâmico do FOV da projeção perspectiva nas teclas `[` e `]`.
+      - Painel Técnico em tempo real no HUD (`Tecla T`) mostrando as matrizes
+        4x4 View, Projection e MVP ao vivo.
+  - Iluminação de Phong e Controle Individual de Luzes (Entrega 3):
+      - `src/materials.js`: Aplica `THREE.MeshPhongMaterial` (separando Luz
+        Ambiente, Luz Difusa de Lambert e Brilho Especular de Blinn-Phong) com
+        alternância em tempo real para PBR (`MeshStandardMaterial`) na `Tecla N`.
+      - Controle individual de 3 grupos de luzes:
+          * Tecla F: Luz 1 — Lanterna Tática (`SpotLight` com sombra dinâmica).
+          * Tecla L: Luz 2 — Luminárias Fluorescentes do Teto (`10x PointLight`).
+          * Tecla K: Luz 3 — Iluminação Ambiente (`HemisphereLight`).
+
+--------------------------------------------------------------------------------
+2. HISTÓRICO DETALHADO DE COMMITS E ATUALIZAÇÕES
+--------------------------------------------------------------------------------
+
+[COMMIT 1] — 8f4ea30 (04/11/2026)
+  Autor: Douglas Rosa (co-autoria Claude Opus)
+  Mensagem: "Entrega 1: cena Backrooms, Cachorro e Espreitador"
+  O que foi incluído:
+    - Criação da estrutura base do projeto e motor em Three.js r186 local (`libs/`).
+    - Implementação do mapa (`src/world/map.js`), gerador do cenário Backrooms
+      (`src/world/backrooms.js`), objetos (`src/world/props.js`) e texturas
+      procedurais (`src/world/textures.js`).
+    - Adição do modelo `assets/models/cachorro.glb`, animação (`src/characters/dog.js`)
+      e IA de perseguição por BFS (`src/chaser.js`).
+    - Modelagem hierárquica do Espreitador (`src/characters/stalker.js`) e do
+      manequim de escala (`src/characters/mannequin.js`).
+    - Empacotador standalone (`tools/build.mjs` -> `JOGAR.html`) e scripts de
+      servidor local (`servidor.py`, `iniciar.bat`, `iniciar.sh`).
+    - Materiais da Entrega 1 (`docs/relatorio_entrega1.pdf`, `docs/video_demo.mp4`
+      e 10 capturas em `docs/prints/`).
+
+[COMMIT 2] — ff81f78 (05/11/2026)
+  Autor: Leonardo José de Castro (castro-leonardo)
+  Mensagem: "docs: adiciona Agents.md com contexto completo do projeto para agentes de IA"
+  O que foi incluído:
+    - Criação do guia `Agents.md` na raiz do repositório documentando toda a
+      arquitetura técnica, regras de ouro (escala métrica, zero CDN, não editar
+      `JOGAR.html` à mão, preservação do `window.app`), estrutura de pastas e
+      fluxo de build para que qualquer agente de IA trabalhe com contexto total.
+
+[ATUALIZAÇÃO / ENTREGA 3] — (05/11/2026)
+  Autor: Leonardo José de Castro (castro-leonardo)
+  O que foi incluído / modificado:
+    - `src/materials.js` (NOVO): Implementação do Modelo de Iluminação de Phong
+      (`THREE.MeshPhongMaterial` com componentes Ambiente, Difusa e Especular
+      calibradas por material) e alternância em tempo real Phong <-> PBR (`Tecla N`).
+    - `src/main.js` (ATUALIZADO):
+      * Cálculo explícito da matriz `MVP = P * V * M` e projeção para coordenadas
+        NDC e tela 2D (`computeMVPForObject`).
+      * Adição da Câmera 2 (`camCCTV` — Câmera de Segurança no Teto a 2,72m) com
+        alternância via `Tecla C` e modelo 3D físico da câmera no teto.
+      * Controle de FOV da Matriz de Projeção Perspectiva (`Teclas [` e `]`).
+      * Painel Técnico da Entrega 3 (`Tecla T`) exibindo status de câmeras,
+        luzes, modelo de iluminação e as matrizes 4x4 View, Projection e MVP.
+    - `src/world/backrooms.js` (ATUALIZADO):
+      * Controle individual da Luz 2 (Luminárias do Teto — `setCeilingLights`)
+        acionado pela `Tecla L`, apagando/acendendo as 10 `PointLight`s e os
+        painéis emissivos do forro.
+      * Mapeamento dos nós abertos de teto (`cctvNodes`) para a Câmera 2 (CCTV).
+    - `src/characters/mannequin.js` (ATUALIZADO):
+      * Suporte ao avatar 3D do jogador (`playerAvatar`), visível quando a
+        Câmera 2 (CCTV) está ativa.
+    - `index.html` (ATUALIZADO):
+      * Novos estilos e marcação do `#tech-panel`, efeito visual de monitor CCTV
+        e atualização da lista de atalhos no menu e barra inferior.
+    - `docs/relatorio_entrega3.md` (NOVO):
+      * Texto base completo do Relatório Técnico da Entrega 3 explicando a
+        evolução arquitetural, a matemática da matriz MVP, câmeras e Phong.
+    - `HISTORICO_ATUALIZACOES.txt` (NOVO) e atualização do `Agents.md`:
+      * Criação deste registro de histórico para o grupo e adição de regra
+        automática no `Agents.md` para que futuras alterações sempre atualizem
+        este arquivo `.txt`.
+
+--------------------------------------------------------------------------------
+3. COMO TESTAR AS NOVIDADES NO SEU COMPUTADOR
+--------------------------------------------------------------------------------
+1. Atualize sua branch local:
+     git pull
+2. Rode o servidor local na pasta do projeto:
+     python servidor.py
+   (e abra http://localhost:8000 no navegador, ou use a extensão Live Server).
+3. Atalhos principais durante o jogo:
+   - [WASD + Shift] : Andar e correr
+   - [C]            : Alternar Câmera 1 (1ª Pessoa) <-> Câmera 2 (CCTV no Teto)
+   - [ e ]          : Diminuir / Aumentar FOV da Projeção Perspectiva
+   - [F]            : Ligar / Desligar Luz 1 (Lanterna SpotLight)
+   - [L]            : Ligar / Desligar Luz 2 (Luminárias do Teto PointLights)
+   - [K]            : Ligar / Desligar Luz 3 (Luz Ambiente HemisphereLight)
+   - [N]            : Alternar Sombreamento Phong <-> PBR
+   - [T]            : Mostrar / Ocultar Painel Técnico com Matrizes View, Projection e MVP
+   - [V] e [1,2,3]  : Modo Inspeção Orbital dos modelos 3D
+================================================================================
+
