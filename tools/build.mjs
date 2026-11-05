@@ -31,8 +31,6 @@ async function buildJsBundle() {
     });
     return out.outputFiles[0].text;
   } catch {
-    // Fallback zero-dependências: preserva o bundle minificado do Three.js/addons já presente em JOGAR.html
-    // e empacota cada módulo de src/ em seu próprio escopo isolado (IIFE) para evitar colisão de nomes.
     const existingHtml = fs.readFileSync(path.join(ROOT, 'JOGAR.html'), 'utf8');
     const scriptStart = existingHtml.indexOf('<script type="module">');
     let worldStart = existingHtml.indexOf('\n// --- Aliases Three.js e Addons ---\n', scriptStart);
@@ -53,7 +51,6 @@ async function buildJsBundle() {
       'src/characters/mannequin.js',
       'src/player.js',
       'src/audio.js',
-      'src/materials.js',
     ];
 
     const wrapModule = (code) => {
