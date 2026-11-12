@@ -1,0 +1,80 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=1.7cm,top=1.4cm,bottom=1.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=1.2em}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\titleformat*{\section}{\large\bfseries}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Backrooms: texturas e materiais}\\[2pt]
+  {\small Computação Gráfica, UNIFESP, Turma I \quad·\quad Three.js r186 (WebGL2) \quad·\quad branch \code{entrega-4-texturas}}\\[1pt]
+  {\small Douglas Vinícius Farias Rosa, Felipe do Carmo Varenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro}
+\end{center}
+\vspace{-6pt}
+
+\section*{Evolução em relação à entrega anterior}
+
+Na entrega anterior (câmeras, projeção perspectiva e iluminação), só o cenário tinha textura: seis imagens desenhadas em \emph{canvas} durante a execução, sem arquivo próprio. Os personagens tinham cor sólida (Espreitador e avatar) ou cor por vértice (Cachorro). Nesta entrega, todas as texturas viraram arquivos PNG em \code{assets/textures/}, gerados pelo script \code{tools/gerar\_texturas.py} (Python, Pillow e NumPy) e carregados com \code{THREE.TextureLoader}. Os três personagens ganharam texturas próprias. As duas câmeras (\code{C}) e as duas fontes de luz (\code{F} e \code{L}) continuam iguais.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Textura (PNG)} & \textbf{Onde} & \textbf{Mapeamento} \\
+\midrule
+\code{papel\_parede}, \code{carpete}, \code{forro\_teto} & paredes e pilares, chão, teto & repetição a cada 1,5\,m, 2\,m e 0,6\,m \\
+\code{papelao}, \code{placa\_piso\_molhado} & caixas e placa de aviso & imagem inteira em cada face \\
+\code{rotulo\_agua}, \code{brilho} & rótulo da garrafa, halo do item & cilindro (u = volta); \emph{sprite} \\
+\code{pele\_espreitador}, \code{osso} & pele, costelas, vértebras e dentes do Espreitador & repetição por peça: 1 a cada 0,45\,m e 0,2\,m \\
+\code{cracha} & crachá do Espreitador & face da frente de uma caixa com a proporção 2\,:\,3 da imagem \\
+\code{pelagem\_cachorro} & corpo e orelhas do Cachorro & projeção cúbica, 1 repetição a cada 0,3\,m \\
+\code{tecido\_jogador} & avatar do jogador & repetição por peça, 1 a cada 0,25\,m \\
+\code{grade\_uv} & teste de mapeamento (tecla \code{U}) & mesma repetição da textura que substitui \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\vspace{-4pt}
+
+\section*{Mapeamento e coordenadas UV}
+
+\begin{itemize}
+  \item \textbf{UV das primitivas:} \code{PlaneGeometry} e \code{BoxGeometry} vão de (0,0) a (1,1) em cada face; \code{CylinderGeometry} e \code{LatheGeometry} usam $u$ = ângulo da volta e $v$ = altura ou posição no perfil; \code{SphereGeometry} usa longitude e latitude. O \code{repeat} da textura converte isso em metros.
+  \item \textbf{Sem distorção:} um material compartilhado deixaria a pele enorme num dedo e minúscula no crânio. A função \code{repetirPorTamanho} (\code{src/textures/uv.js}) dá a cada peça o seu \code{repeat}: perímetro e comprimento divididos pelo tamanho de uma repetição. Na volta, o valor é arredondado para inteiro, para a imagem fechar sem emenda. As imagens que se repetem são \emph{tileable}.
+  \item \textbf{Cachorro:} o UV exportado do Blender estava embaralhado (figura, à esquerda), e qualquer imagem ficaria distorcida. A função \code{boxProjectUV} gera UVs novas por projeção cúbica: cada triângulo é projetado no plano X, Y ou Z para onde a sua normal mais aponta. A pelagem é multiplicada pelas cores por vértice, então o rajado original continua.
+  \item \textbf{Apresentação:} a tecla \code{U} troca as texturas pela grade A1–H8 e a tecla \code{G} abre um painel com os triângulos de cada modelo sobre a textura. Os mapas UV também estão salvos em \code{docs/uv/}.
+\end{itemize}
+
+\begin{center}
+\includegraphics[height=2.45cm]{fig/cachorro_uv_original_blender.png}\hspace{2pt}
+\includegraphics[height=2.45cm]{fig/cachorro_corpo_box_mapping.png}\hspace{2pt}
+\includegraphics[height=2.45cm]{fig/espreitador_tronco_lathe.png}\hspace{2pt}
+\includegraphics[height=2.45cm]{fig/cena_texturas.jpg}\hspace{2pt}
+\includegraphics[height=2.45cm]{fig/cena_grade_uv.jpg}\\[1pt]
+{\footnotesize UV do Cachorro antes e depois da projeção cúbica; UV do tronco do Espreitador; Câmera 2 com texturas e com a grade UV.}
+\end{center}
+\vspace{-6pt}
+
+\section*{Integração com a iluminação}
+
+Os materiais continuam Phong: a cor da textura entra no termo difuso, e o especular fica por cima. Carpete, papel de parede, pele e pelagem também usam a própria imagem como \emph{bump map}, então a lanterna e as luzes do teto realçam fibras, veias e fios. Com a tecla \code{T}, as texturas são desligadas sob as mesmas luzes, o que separa o efeito da luz do efeito da imagem. Combinando \code{T} com \code{F} e \code{L}, a cena aparece só com a lanterna (relevo marcado no cone de luz), só com o teto (cores uniformes) ou com as duas.
+
+\textbf{Arquivos:} o código em \code{src/} (os módulos novos estão em \code{src/textures/}), as 13 imagens em \code{assets/textures/} e o script que as gera (\code{tools/gerar\_texturas.py}), os mapas UV em \code{docs/uv/} e o \code{JOGAR.html}, que embute tudo e abre com dois cliques.
+
+\end{document}

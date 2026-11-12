@@ -111,7 +111,8 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
   Autor: Douglas Rosa (com Claude)
   Arquivos criados: `tools/gerar_texturas.py`, `assets/textures/*.png` (13),
   `src/textures/texture_assets.js`, `src/textures/uv.js`,
-  `src/textures/uvPanel.js`, `docs/uv/` (mapas UV em imagem)
+  `src/textures/uvPanel.js`, `docs/uv/` (mapas UV em imagem),
+  `docs/entrega4/` (relatório em LaTeX/PDF, figuras e vídeo da entrega)
   Arquivos modificados: `src/world/textures.js`, `src/world/backrooms.js`,
   `src/world/props.js`, `src/characters/stalker.js`, `src/characters/dog.js`,
   `src/characters/mannequin.js`, `src/main.js`, `index.html`, `tools/build.mjs`,

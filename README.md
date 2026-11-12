@@ -184,6 +184,7 @@ Detalhes do código:
 - `src/textures/uv.js`: projeção cúbica do Cachorro (o UV exportado do Blender estava embaralhado), repetição em metros reais por peça e os modos das teclas T e U.
 - `src/textures/uvPanel.js`: painel da tecla G, que desenha os triângulos de cada modelo por cima da textura, no espaço UV.
 - Mapas UV salvos como imagem: [`docs/uv/`](docs/uv/).
+- Relatório (LaTeX e PDF) e vídeo da entrega: [`docs/entrega4/`](docs/entrega4/).
 
 ---
 
