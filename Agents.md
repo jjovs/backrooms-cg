@@ -32,7 +32,8 @@ Qualquer agente de IA que modificar este repositório **DEVE** respeitar as segu
    * Altura dos olhos do jogador (`eyeHeight`): **1,65 m** (altura total de referência do manequim: **1,75 m**).
    * Ao criar ou ajustar modelos, sempre valide as dimensões reais em metros no **Modo Inspeção** (teclas `V`, `1`, `2`, `3`).
 3. **Não edite `JOGAR.html` manualmente:**
-   * `JOGAR.html` é um artefato **gerado automaticamente** por `npm run build` (`node tools/build.mjs`), que embute o código de `src/`, a biblioteca `libs/three.module.js` e o binário `assets/models/cachorro.glb` (em Base64) dentro de um único arquivo HTML.
+   * `JOGAR.html` é um artefato **gerado automaticamente** por `npm run build` (`node tools/build.mjs`), que embute o código de `src/`, a biblioteca `libs/three.module.js`, o binário `assets/models/cachorro.glb` e as imagens de `assets/textures/` (em Base64) dentro de um único arquivo HTML.
+   * Texturas novas: adicione a função em `tools/gerar_texturas.py`, rode `python tools/gerar_texturas.py` e registre o nome em `src/textures/texture_assets.js`.
    * Sempre faça alterações nos arquivos dentro de `src/` e `index.html`, e depois regenere `JOGAR.html` com `npm run build`.
 4. **Preserve a interface de depuração e captura (`window.app`):**
    * O objeto global `window.app` no final de `src/main.js` expõe `THREE`, `scene`, `camera`, `camCCTV`, `renderer`, `player`, `level`, `stalker`, `dog`, `chaser`, `step`, etc. Não remova essas propriedades, pois são usadas para depuração via console e automação de capturas/vídeo.

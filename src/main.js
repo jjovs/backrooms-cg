@@ -1,5 +1,6 @@
-// Ponto de entrada (Entrega 3 — Cena 3D estática):
-// Visualização pelos 2 POVs (1ª Pessoa e Câmera Externa), Projeção Perspectiva (MVP) e 2 Fontes de Luz.
+// Ponto de entrada (Entrega 4 — Texturas e materiais):
+// Cena 3D estática com 2 câmeras (1ª Pessoa e Externa), projeção perspectiva (MVP), 2 fontes de luz
+// e todos os personagens, objetos e cenário texturizados a partir de arquivos PNG (assets/textures/).
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildWorld } from './world/backrooms.js';
@@ -8,6 +9,9 @@ import { createStalker } from './characters/stalker.js';
 import { createDog } from './characters/dog.js';
 import { DOG_GLB } from './characters/dog_asset.js';
 import { createMannequin } from './characters/mannequin.js';
+import { texturesReady } from './world/textures.js';
+import { criarModosDeTextura } from './textures/uv.js';
+import { criarPainelUV } from './textures/uvPanel.js';
 
 // ---------------- renderizador ----------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -93,6 +97,8 @@ scene.traverse((obj) => {
   obj.material = new THREE.MeshPhongMaterial({
     color: old.color,
     map: old.map,
+    bumpMap: old.bumpMap,          // Entrega 4: relevo a partir da textura (a luz "pega" nas fibras e veias)
+    bumpScale: old.bumpScale ?? 1,
     emissive: old.emissive || new THREE.Color(0x000000),
     emissiveIntensity: old.emissiveIntensity ?? 1,
     specular: new THREE.Color(0x444444),
@@ -103,6 +109,19 @@ scene.traverse((obj) => {
     vertexColors: old.vertexColors,
   });
 });
+
+// ---------------- texturas e coordenadas UV (Entrega 4) ----------------
+// T: liga/desliga as texturas · U: grade de teste UV no lugar das texturas · G: painel com o mapa UV
+const modosTextura = criarModosDeTextura(scene);
+const dogBody = dog.getObjectByName('Dog_Body');
+const painelUV = criarPainelUV(document.body, [
+  { nome: 'Cachorro · corpo', mesh: dogBody, geometria: 'malha do Blender (.glb), 2.600 triângulos', mapeamento: 'projeção cúbica (box mapping) gerada no código; 1 repetição = 0,3 m' },
+  { nome: 'Espreitador · tronco', mesh: stalker.getObjectByName('Tronco'), geometria: 'LatheGeometry (revolução de um perfil)', mapeamento: 'u = ângulo da volta, v = posição ao longo do perfil' },
+  { nome: 'Espreitador · crânio', mesh: stalker.getObjectByName('Crânio'), geometria: 'SphereGeometry esticada (0,85 × 1,3 × 1)', mapeamento: 'esférico: u = longitude, v = latitude' },
+  { nome: 'Espreitador · crachá', mesh: stalker.getObjectByName('Crachá'), geometria: 'BoxGeometry fina', mapeamento: 'cada face recebe a imagem inteira (0 a 1)' },
+  { nome: 'Paredes', mesh: level.world.getObjectByName('Paredes'), geometria: 'BoxGeometry 3 × 3 × 3 m (instanciada)', mapeamento: 'cada face 0 a 1 × repeat 2 = 1 repetição a cada 1,5 m' },
+  { nome: 'Garrafa · rótulo', mesh: level.item.getObjectByName('Rótulo') ?? level.item, geometria: 'CylinderGeometry aberto', mapeamento: 'cilíndrico: u = volta, v = altura' },
+]);
 
 // Cálculo explícito da matriz MVP (Model * View * Projection) usada para projetar o 3D no 2D
 const matMVP = new THREE.Matrix4();
@@ -235,6 +254,18 @@ addEventListener('keydown', (e) => {
     case 'KeyH':
       setHelpers(!helpers.on);
       break;
+    case 'KeyT':
+      modosTextura.alternarTexturas();
+      updateHud();
+      break;
+    case 'KeyU':
+      modosTextura.alternarGradeUV();
+      painelUV.atualizar();
+      updateHud();
+      break;
+    case 'KeyG':
+      painelUV.proximo();
+      break;
     case 'KeyP':
       saveScreenshot();
       break;
@@ -275,7 +306,7 @@ function updateHud() {
     : usarCam2
       ? 'Câmera 2: Visão Externa (Personagem Parado)'
       : 'Câmera 1: Visão 1ª Pessoa';
-  $('stats').textContent = `${nomeCam} · pos (${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)}) · Lanterna [F]: ${flashlight.visible ? 'ON' : 'OFF'} · Luz Teto [L]: ${level.lightsOn ? 'ON' : 'OFF'}`;
+  $('stats').textContent = `${nomeCam} · pos (${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)}) · Lanterna [F]: ${flashlight.visible ? 'ON' : 'OFF'} · Luz Teto [L]: ${level.lightsOn ? 'ON' : 'OFF'} · Texturas [T/U]: ${{ textura: 'ON', sem: 'OFF', uv: 'GRADE UV' }[modosTextura.modo]}`;
   $('rec').textContent = usarCam2 ? 'REC · CAM 02' : 'REC · CAM 01';
 }
 updateHud();
@@ -300,4 +331,4 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-window.app = { THREE, measure, scene, camera, cam2, camOrbit, calcularMVP, renderer, playerBody, level, stalker, dog, flashlight, setStaticCamera, setHelpers };
+window.app = { texturesReady, modosTextura, painelUV, THREE, measure, scene, camera, cam2, camOrbit, calcularMVP, renderer, playerBody, level, stalker, dog, flashlight, setStaticCamera, setHelpers };

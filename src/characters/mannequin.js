@@ -1,5 +1,7 @@
 // Manequim de referência de escala (modo inspeção) e avatar do jogador (visível na Câmera 2 - CCTV).
 import * as THREE from 'three';
+import { texture } from '../world/textures.js';
+import { repetirPorTamanho } from '../textures/uv.js';
 
 function labelSprite(text) {
   const c = document.createElement('canvas');
@@ -25,7 +27,9 @@ function labelSprite(text) {
 export function createMannequin({ showLabel = true, color = 0x7f8fa6 } = {}) {
   const root = new THREE.Group();
   root.name = showLabel ? 'Referência: jogador (1,75 m)' : 'Avatar do Jogador';
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.1 });
+  // Entrega 4: o avatar veste um moletom de tecido (textura com trama), 1 repetição a cada 0,25 m
+  const mat = new THREE.MeshStandardMaterial({ map: texture('tecido_jogador'), roughness: 0.85 });
+  mat.userData.metrosPorRepeticao = 0.25;
 
   for (const s of [1, -1]) {
     const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.72, 6, 12), mat);
@@ -43,6 +47,7 @@ export function createMannequin({ showLabel = true, color = 0x7f8fa6 } = {}) {
   root.add(torso, head);
   root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
+  repetirPorTamanho(root);
   if (showLabel) {
     const label = labelSprite('Jogador · 1,75 m');
     label.position.y = 1.95;

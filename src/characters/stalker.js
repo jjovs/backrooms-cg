@@ -5,6 +5,8 @@
 //                       → pernas (coxa → canela → pé)
 import * as THREE from 'three';
 import { limb, enableShadows, clamp, lerpAngle } from './parts.js';
+import { texture } from '../world/textures.js';
+import { repetirPorTamanho } from '../textures/uv.js';
 
 const TORSO_PROFILE = [
   [0.0, -0.02], [0.12, 0.0], [0.11, 0.12], [0.14, 0.25], [0.21, 0.42], [0.235, 0.55],
@@ -50,13 +52,18 @@ function makeHand(skin, claw, side) {
 }
 
 export function createStalker() {
-  const skin = new THREE.MeshStandardMaterial({ color: 0xd3cbbd, roughness: 0.78 });
-  const bone = new THREE.MeshStandardMaterial({ color: 0xb9ad94, roughness: 0.6 });
+  // Entrega 4: pele e osso com textura (a cor do material vira branca para não tingir a imagem).
+  // metrosPorRepeticao: tamanho real de uma repetição da textura; repetirPorTamanho() ajusta cada peça.
+  const skin = new THREE.MeshStandardMaterial({ map: texture('pele_espreitador'), bumpMap: texture('pele_espreitador', { cor: false }), bumpScale: 1.2, roughness: 0.78 });
+  skin.userData.metrosPorRepeticao = 0.45;
+  const bone = new THREE.MeshStandardMaterial({ map: texture('osso'), roughness: 0.6 });
+  bone.userData.metrosPorRepeticao = 0.2;
   const voidMat = new THREE.MeshStandardMaterial({ color: 0x050303, roughness: 1 });
   const gumMat = new THREE.MeshStandardMaterial({ color: 0x3a0d0d, roughness: 0.45 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x200000, emissive: 0xff2a14, emissiveIntensity: 4 });
   const clawMat = new THREE.MeshStandardMaterial({ color: 0x2a2219, roughness: 0.35 });
-  const teethMat = new THREE.MeshStandardMaterial({ color: 0xe8e0c8, roughness: 0.3 });
+  const teethMat = new THREE.MeshStandardMaterial({ map: texture('osso'), color: 0xfff8e8, roughness: 0.3 });
+  teethMat.userData.metrosPorRepeticao = 0.2;
 
   const root = new THREE.Group();
   root.name = 'Espreitador';
@@ -82,6 +89,7 @@ export function createStalker() {
     new THREE.LatheGeometry(TORSO_PROFILE.map(([x, y]) => new THREE.Vector2(x, y)), 28),
     skin,
   );
+  torso.name = 'Tronco';
   chest.add(torso);
 
   // costelas salientes (arcos de toro só na frente)
@@ -112,10 +120,11 @@ export function createStalker() {
   const badge = new THREE.Group();
   badge.position.set(0, 0.53, 0.2);
   badge.rotation.x = -0.3;
-  const card = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.08, 0.004), new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.4 }));
-  const photo = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.035, 0.005), new THREE.MeshStandardMaterial({ color: 0x3b3b3b }));
-  photo.position.set(0, 0.012, 0.001);
-  badge.add(card, photo);
+  // crachá: caixa fina cuja face da frente recebe a imagem inteira (u de 0 a 1 na largura, v na altura);
+  // proporção da caixa (0,055 × 0,0825) = proporção da imagem (256 × 384), então nada fica esticado
+  const card = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.0825, 0.004), new THREE.MeshStandardMaterial({ map: texture('cracha', { wrap: false }), roughness: 0.4 }));
+  card.name = 'Crachá';
+  badge.add(card);
   spine.add(cord, badge);
 
   // ---------- pescoço e cabeça ----------
@@ -134,6 +143,7 @@ export function createStalker() {
   neck.add(head);
 
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 28, 20), skin);
+  skull.name = 'Crânio';
   skull.scale.set(0.85, 1.3, 1.0);
   skull.position.y = 0.17;
   head.add(skull);
@@ -226,6 +236,7 @@ export function createStalker() {
   }
 
   enableShadows(root);
+  repetirPorTamanho(root);
 
   // ---------- animação "idle" (respiração, braços, dedos, cabeça seguindo o jogador) ----------
   const tmp = new THREE.Vector3();

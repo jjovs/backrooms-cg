@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { enableShadows } from './parts.js';
+import { texture } from '../world/textures.js';
+import { boxProjectUV } from '../textures/uv.js';
 
 // `src` é a URL do .glb (versão com servidor) ou um ArrayBuffer com o arquivo (versão JOGAR.html)
 export async function createDog(src) {
@@ -27,6 +29,21 @@ export async function createDog(src) {
   const earRest = ears.map((e) => e.quaternion.clone());
   const tongueRest = tongue ? { q: tongue.quaternion.clone(), s: tongue.scale.clone() } : null;
   const tmpQ = new THREE.Quaternion(), axis = new THREE.Vector3();
+
+  // ---------- Entrega 4: textura de pelagem ----------
+  // O UV que veio do Blender estava embaralhado (efeito do remesh/decimação: os triângulos se cruzam
+  // por todo o quadrado 0..1), o que distorceria qualquer imagem. Por isso o corpo e as orelhas ganham
+  // UVs novas por projeção cúbica (boxProjectUV), com 1 repetição da pelagem a cada 0,3 m.
+  // A pelagem é clara e é MULTIPLICADA pelas cores por vértice (o rajado preto e caramelo do Blender).
+  for (const mesh of [body, ...ears]) {
+    if (!mesh) continue;
+    mesh.geometry = boxProjectUV(mesh.geometry, 0.3);
+    mesh.material = mesh.material.clone();
+    mesh.material.map = texture('pelagem_cachorro');
+    mesh.material.bumpMap = texture('pelagem_cachorro', { cor: false });
+    mesh.material.bumpScale = 1.5;
+    mesh.material.color.multiplyScalar(mesh === body ? 1.45 : 2.2);    // compensa o escurecimento médio da pelagem (×0,66)
+  }
 
   // olhos brilham levemente na escuridão (só a emissão é alterada; a cor do modelo continua a mesma)
   for (const name of ['Dog_Eye_L', 'Dog_Eye_R']) {

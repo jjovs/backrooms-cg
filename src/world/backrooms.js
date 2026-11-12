@@ -2,7 +2,7 @@
 // chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos (versão estática para Entrega 3).
 import * as THREE from 'three';
 import { CELL, WALL_H, COLS, ROWS, cellCenter, forEachCell } from './map.js';
-import { wallpaperTexture, carpetTexture, ceilingTexture, rng } from './textures.js';
+import { wallpaperTexture, carpetTexture, ceilingTexture, texture, rng } from './textures.js';
 import { createOfficeChair, createBoxStack, createWetSign, createAlmondWater } from './props.js';
 
 // Células que recebem uma luz pontual de verdade (Fonte de Luz 2 — Luminárias do Teto)
@@ -28,11 +28,12 @@ export function buildWorld(scene) {
   scene.add(world);
 
   // ---------- chão ----------
+  // carpete.png: 1 repetição a cada 2 m (PlaneGeometry: UV de 0 a 1 no chão inteiro × repeat 24)
   const carpet = carpetTexture();
   carpet.repeat.set(W / 2, D / 2);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(W, D),
-    new THREE.MeshStandardMaterial({ map: carpet, roughness: 1 }),
+    new THREE.MeshStandardMaterial({ map: carpet, bumpMap: texture('carpete', { cor: false, repeat: [W / 2, D / 2] }), bumpScale: 2, roughness: 1 }),
   );
   floor.name = 'Chão';
   floor.rotation.x = -Math.PI / 2;
@@ -40,6 +41,7 @@ export function buildWorld(scene) {
   world.add(floor);
 
   // ---------- teto ----------
+  // forro_teto.png: uma placa de forro de 0,6 m por repetição
   const ceilTex = ceilingTexture();
   ceilTex.repeat.set(W / 0.6, D / 0.6);
   const ceiling = new THREE.Mesh(
@@ -55,11 +57,12 @@ export function buildWorld(scene) {
   const wallCells = [], openCells = [];
   forEachCell((ch, col, row) => (ch === '#' ? wallCells : openCells).push({ ch, col, row }));
 
+  // papel_parede.png: 1 repetição a cada 1,5 m. Cada face da caixa (3 × 3 m) tem UV de 0 a 1, então repeat = 2 × 2
   const wallTex = wallpaperTexture();
   wallTex.repeat.set(CELL / 1.5, WALL_H / 1.5);
   const walls = new THREE.InstancedMesh(
     new THREE.BoxGeometry(CELL, WALL_H, CELL),
-    new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.9 }),
+    new THREE.MeshStandardMaterial({ map: wallTex, bumpMap: texture('papel_parede', { cor: false, repeat: [CELL / 1.5, WALL_H / 1.5] }), bumpScale: 0.6, roughness: 0.9 }),
     wallCells.length,
   );
   walls.name = 'Paredes';

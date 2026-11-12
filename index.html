@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Backrooms — Entrega 3 (Câmeras, Projeção Perspectiva e Iluminação)</title>
+  <title>Backrooms — Entrega 4 (Texturas e Materiais)</title>
   <style>
     :root { --ink: #f1e7c4; --dim: #b9ad86; --accent: #ffd34d; }
     * { box-sizing: border-box; }
@@ -40,6 +40,18 @@
     #rec::before { content: "● "; }
     #help { position: fixed; left: 12px; bottom: 10px; font-size: 12px; color: var(--dim); text-shadow: 0 1px 2px #000; }
     body[data-mode="menu"] #help { display: none; }
+
+    /* Entrega 4: painel das coordenadas UV (tecla G) */
+    #uv-panel { position: fixed; right: 14px; top: 40px; width: 392px; padding: 14px 16px; display: none;
+      background: rgba(14,12,6,.9); border: 1px solid #5c5129; font-size: 12px; }
+    #uv-panel.show { display: block; }
+    #uv-panel .uv-tag { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    #uv-panel h3 { margin: 2px 0 8px; color: var(--accent); font-size: 18px; letter-spacing: .04em; }
+    #uv-panel canvas { display: block; width: 360px; height: 360px; border: 1px solid #5c5129; }
+    #uv-panel table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    #uv-panel th { text-align: left; font-weight: normal; color: var(--dim); padding: 2px 8px 2px 0; white-space: nowrap; vertical-align: top; }
+    #uv-panel td { padding: 2px 0; }
+    @media (max-width: 640px) { #uv-panel { left: 12px; right: 12px; width: auto; } #uv-panel canvas { width: 100%; height: auto; } }
   </style>
 
   <!-- three.js vem junto do projeto (pasta libs/), então funciona offline -->
@@ -54,13 +66,13 @@
   <div id="stats">carregando…</div>
   <div id="rec">REC · CAM 01</div>
   <div id="help">
-    <span><kbd>C</kbd> ou <kbd>1</kbd>/<kbd>2</kbd> alternar câmera (1ª Pessoa ↔ Câmera Externa) · <kbd>F</kbd> Fonte de Luz 1 (lanterna) · <kbd>L</kbd> Fonte de Luz 2 (luzes do teto) · <kbd>V</kbd> girar com mouse · <kbd>H</kbd> eixos/grade · <kbd>P</kbd> print · <kbd>Esc</kbd> menu</span>
+    <span><kbd>C</kbd> ou <kbd>1</kbd>/<kbd>2</kbd> alternar câmera (1ª Pessoa ↔ Câmera Externa) · <kbd>F</kbd> Fonte de Luz 1 (lanterna) · <kbd>L</kbd> Fonte de Luz 2 (luzes do teto) · <kbd>V</kbd> girar com mouse · <kbd>T</kbd> texturas · <kbd>U</kbd> grade UV · <kbd>G</kbd> mapa UV · <kbd>H</kbd> eixos/grade · <kbd>P</kbd> print · <kbd>Esc</kbd> menu</span>
   </div>
 
   <div id="menu">
     <div class="card">
       <h1>BACKROOMS</h1>
-      <p class="sub">Computação Gráfica · Entrega 3 — Visualização Estática: Câmeras, Projeção Perspectiva e Iluminação</p>
+      <p class="sub">Computação Gráfica · Entrega 4 — Texturas e Materiais (com as câmeras e luzes da Entrega 3)</p>
       <div class="btns">
         <button id="play-btn">Visão 1ª Pessoa (Tecla 1)</button>
         <button id="inspect-btn" class="ghost">Visão Câmera Externa (Tecla 2)</button>
@@ -70,6 +82,9 @@
         <span><kbd>F</kbd></span><span>liga/desliga <strong>Fonte de Luz 1 (Lanterna do personagem)</strong></span>
         <span><kbd>L</kbd></span><span>liga/desliga <strong>Fonte de Luz 2 (Luminárias do teto)</strong></span>
         <span><kbd>V</kbd></span><span>câmera orbital livre (arrastar mouse para girar e scroll para zoom)</span>
+        <span><kbd>T</kbd></span><span>liga/desliga as <strong>texturas</strong> (compara com e sem textura sob as mesmas luzes)</span>
+        <span><kbd>U</kbd></span><span>troca as texturas pela <strong>grade de teste UV</strong> (mostra como as coordenadas UV caem em cada superfície)</span>
+        <span><kbd>G</kbd></span><span>painel com o <strong>mapa UV</strong> de cada modelo (aperte de novo para o próximo)</span>
         <span><kbd>H</kbd></span><span>mostra/oculta eixos locais, grade e caixas delimitadoras</span>
         <span><kbd>P</kbd></span><span>salva captura de tela (.png)</span>
         <span><kbd>Esc</kbd></span><span>abre/fecha este menu de comandos</span>

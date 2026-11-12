@@ -118,6 +118,7 @@ export function createAlmondWater() {
     new THREE.CylinderGeometry(0.0458, 0.0458, 0.065, 32, 1, true),
     new THREE.MeshStandardMaterial({ map: bottleLabelTexture(), roughness: 0.7 }),
   );
+  label.name = 'Rótulo';
   label.position.y = 0.07;
   bottle.add(liquid, shell, cap, label);
   bottle.traverse((o) => { if (o.isMesh) o.castShadow = true; });

@@ -4,13 +4,13 @@ Jogo de terror em primeira pessoa inspirado nas *Backrooms*, feito em **Three.js
 
 **Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Varenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 
-> **Situação:** a Entrega 1 (modelagem 3D e cena inicial) está pronta e o material entregue está em [`docs/`](docs/). Daqui para frente o projeto segue com o resto do grupo; este README explica o que já existe, como rodar, como mexer e o que falta.
+> **Situação:** esta branch (`entrega-4-texturas`) tem a **Entrega 4 (texturas e materiais)**, construída sobre a cena estática da Entrega 3 (`entrega-3-simples`: duas câmeras e duas fontes de luz). A jogabilidade da Entrega 1 (perseguição, andar pelo labirinto) está desligada nesta versão, para cada mudança na imagem vir só da câmera, da luz ou da textura.
 
 ---
 
 ## Rodar o jogo
 
-**Jeito mais fácil:** baixe o repositório e dê dois cliques em **`JOGAR.html`**. Ele tem o jogo inteiro num arquivo só (código, three.js e o modelo do cachorro) e abre direto no Chrome, Edge ou Firefox, sem instalar nada.
+**Jeito mais fácil:** baixe o repositório e dê dois cliques em **`JOGAR.html`**. Ele tem o jogo inteiro num arquivo só (código, three.js, o modelo do cachorro e as texturas) e abre direto no Chrome, Edge ou Firefox, sem instalar nada.
 
 **Para desenvolver** (editar o código em `src/` e ver a mudança na hora), rode um servidor local na pasta do projeto:
 
@@ -26,18 +26,16 @@ ou use a extensão **Live Server** do VS Code (botão direito no `index.html` �
 
 | Tecla | Ação |
 |---|---|
-| Clique em **Jogar** | trava o mouse e entra em 1ª pessoa |
-| W A S D / setas | andar (mouse olha em volta) |
-| Shift | correr |
-| F | liga/desliga a lanterna |
-| V | alterna jogo ↔ modo inspeção |
-| 1 / 2 / 3 | inspecionar Cachorro / Espreitador / item |
+| C ou 1 / 2 | alterna Câmera 1 (1ª pessoa) e Câmera 2 (externa) |
+| V | câmera livre: arrastar gira, scroll aproxima |
+| F | liga/desliga a fonte de luz 1 (lanterna) |
+| L | liga/desliga a fonte de luz 2 (luminárias do teto) |
+| T | liga/desliga as texturas |
+| U | troca as texturas pela grade de teste UV |
+| G | painel com o mapa UV de cada modelo (aperte de novo para o próximo) |
 | H | grade do mapa, eixos locais e caixas delimitadoras |
-| M | som ambiente (zumbido das lâmpadas) |
 | P | salva captura de tela (.png) |
-| Esc | pausa |
-
-No **modo inspeção** a câmera orbita o objeto (arrastar = girar, scroll = zoom), um painel mostra posição, rotação, escala e dimensões em metros, e um manequim de 1,75 m (altura do jogador) aparece ao lado para comparar a escala.
+| Esc | menu |
 
 ---
 
@@ -155,6 +153,40 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 
 ---
 
+## Entrega 4: texturas e materiais
+
+Todas as texturas são imagens PNG em [`assets/textures/`](assets/textures/), geradas pelo script do grupo:
+
+```bash
+pip install pillow numpy
+python tools/gerar_texturas.py      # recria as 13 imagens
+npm run build                       # embute as imagens novas no JOGAR.html
+```
+
+| Imagem | Onde é usada | Mapeamento |
+|---|---|---|
+| `papel_parede.png` | paredes e pilares | caixa, 1 repetição a cada 1,5 m |
+| `carpete.png` | chão | plano, 1 repetição a cada 2 m (+ relevo) |
+| `forro_teto.png` | teto | plano, 1 placa a cada 0,6 m |
+| `papelao.png` | pilhas de caixas | cada face recebe a imagem inteira |
+| `placa_piso_molhado.png` | placa de aviso | plano, imagem inteira |
+| `rotulo_agua.png` | rótulo da garrafa | cilindro: u = volta, v = altura |
+| `brilho.png` | halo do item | sprite |
+| `pele_espreitador.png` | pele do Espreitador | repetição por peça, 1 a cada 0,45 m (+ relevo) |
+| `osso.png` | costelas, vértebras e dentes | repetição por peça, 1 a cada 0,2 m |
+| `cracha.png` | crachá do Espreitador | face da frente da caixa, proporção 2 : 3 |
+| `pelagem_cachorro.png` | corpo e orelhas do Cachorro | projeção cúbica, 1 a cada 0,3 m (+ relevo) |
+| `tecido_jogador.png` | avatar do jogador | repetição por peça, 1 a cada 0,25 m |
+| `grade_uv.png` | tecla U (teste de mapeamento) | mesma repetição da textura que substitui |
+
+Detalhes do código:
+- `src/world/textures.js`: carrega as imagens com `THREE.TextureLoader`. Cada uso tem a sua repetição, mas a imagem vai para a GPU uma vez só.
+- `src/textures/uv.js`: projeção cúbica do Cachorro (o UV exportado do Blender estava embaralhado), repetição em metros reais por peça e os modos das teclas T e U.
+- `src/textures/uvPanel.js`: painel da tecla G, que desenha os triângulos de cada modelo por cima da textura, no espaço UV.
+- Mapas UV salvos como imagem: [`docs/uv/`](docs/uv/).
+
+---
+
 ## Entrega 1 (já entregue)
 
 | Arquivo | O que é |
@@ -167,6 +199,7 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 
 - **Cachorro:** modelado pelo grupo no Blender, exportado em glTF binário e carregado com o `GLTFLoader`.
 - **Espreitador, cenário e objetos:** criados pelo grupo em código, com primitivas do Three.js.
-- **Texturas e som:** gerados em código (canvas e Web Audio).
+- **Texturas:** imagens PNG geradas pelo script do grupo (`tools/gerar_texturas.py`).
+- **Som:** gerado em código (Web Audio).
 
 Nenhum modelo, imagem ou áudio de terceiros. Biblioteca: [three.js](https://threejs.org), licença MIT (`libs/THREE_LICENSE.txt`).

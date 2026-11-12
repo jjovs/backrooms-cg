@@ -9,12 +9,12 @@ NOTA PARA AGENTES DE IA: Este arquivo DEVE ser atualizado automaticamente sempre
 que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md).
 
 --------------------------------------------------------------------------------
-1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-3-simples)
+1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-4-texturas)
 --------------------------------------------------------------------------------
 [A] CENÁRIO E MODELOS 3D ESTÁTICOS (src/world/ e src/characters/)
   - Labirinto 3D das Backrooms (48m x 48m, células de 3x3m, pé-direito de 3m)
     gerado a partir da planta em `src/world/map.js` e `src/world/backrooms.js`.
-  - Texturas procedurais geradas via Canvas 2D (`src/world/textures.js`).
+  - Texturas em arquivos PNG (`assets/textures/`), ver item [C].
   - Objetos de cenário (`src/world/props.js`): cadeiras de escritório, caixas,
     placa de piso molhado e garrafa de Água de Amêndoa (`LatheGeometry`).
   - Personagens posicionados de forma estática (sem animações) no corredor
@@ -47,6 +47,29 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
       - Fonte de Luz 1 (`Tecla F`): Lanterna do personagem (`SpotLight` com sombra).
       - Fonte de Luz 2 (`Tecla L`): Luminárias do teto (`PointLight`s controladas
         por `level.setLights`).
+
+[C] TEXTURAS E MATERIAIS (Entrega 4)
+  - 13 imagens PNG em `assets/textures/`, geradas pelo script
+    `tools/gerar_texturas.py` (Python + Pillow + NumPy) e carregadas com
+    `THREE.TextureLoader` em `src/world/textures.js`:
+      * Cenário: papel_parede, carpete, forro_teto, papelao, placa_piso_molhado,
+        rotulo_agua, brilho.
+      * Personagens: pele_espreitador, osso, cracha (Espreitador),
+        pelagem_cachorro (Cachorro), tecido_jogador (avatar do jogador).
+      * Teste de mapeamento: grade_uv (casas A1…H8, cor cresce com u e v).
+  - As texturas que se repetem são "tileable" (sem emenda ao repetir).
+  - Repetição em metros reais: `repetirPorTamanho()` (`src/textures/uv.js`)
+    dá a cada peça do Espreitador e do avatar o seu próprio `repeat`
+    (volta e comprimento da peça ÷ tamanho de uma repetição).
+  - Cachorro: o UV que veio do Blender estava embaralhado, então o corpo e as
+    orelhas ganham UVs novas por projeção cúbica (`boxProjectUV`). A pelagem
+    é multiplicada pelas cores por vértice (o rajado original continua).
+  - Relevo (bumpMap) no carpete, papel de parede, pele e pelagem: a lanterna
+    e as luzes do teto realçam a textura (materiais Phong da Entrega 3).
+  - Tecla T: liga/desliga texturas · Tecla U: grade de teste UV no lugar
+    das texturas · Tecla G: painel com o mapa UV de cada modelo
+    (`src/textures/uvPanel.js`).
+  - `tools/build.mjs` embute o .glb e as 13 imagens (base64) no `JOGAR.html`.
 
 --------------------------------------------------------------------------------
 2. HISTÓRICO DETALHADO DE COMMITS E ATUALIZAÇÕES
@@ -84,8 +107,31 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
     - Controle individual das 2 fontes de luz (`Tecla F` para Lanterna e `Tecla L`
       para Luminárias do Teto) e `Tecla V` para girar com o mouse se desejar.
 
+[ENTREGA 4 — TEXTURAS E MATERIAIS na branch `entrega-4-texturas`] — (12/11/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `tools/gerar_texturas.py`, `assets/textures/*.png` (13),
+  `src/textures/texture_assets.js`, `src/textures/uv.js`,
+  `src/textures/uvPanel.js`, `docs/uv/` (mapas UV em imagem)
+  Arquivos modificados: `src/world/textures.js`, `src/world/backrooms.js`,
+  `src/world/props.js`, `src/characters/stalker.js`, `src/characters/dog.js`,
+  `src/characters/mannequin.js`, `src/main.js`, `index.html`, `tools/build.mjs`,
+  `JOGAR.html`, `README.md`, `Agents.md`, `HISTORICO_ATUALIZACOES.txt`
+  O que foi incluído / modificado:
+    - Todas as texturas viraram arquivos PNG (antes eram desenhadas em canvas
+      durante a execução) e foram criadas texturas para os personagens:
+      pele e osso no Espreitador, crachá com foto, pelagem no Cachorro e
+      tecido no avatar do jogador.
+    - UVs novas no Cachorro (projeção cúbica) e repetição proporcional ao
+      tamanho de cada peça, para a textura não esticar nem encolher.
+    - Teclas T, U e G para comparar com/sem textura, ver a grade UV e o
+      painel de coordenadas UV. As câmeras (C, 1, 2, V) e as luzes (F, L)
+      da Entrega 3 continuam iguais.
+    - Build simplificado: agora usa só o esbuild (`npm install` uma vez);
+      o empacotador alternativo tinha a lista de arquivos fixa e não
+      enxergaria os módulos novos.
+
 --------------------------------------------------------------------------------
-3. COMO TESTAR (BRANCH entrega-3-simples)
+3. COMO TESTAR (BRANCH entrega-4-texturas)
 --------------------------------------------------------------------------------
 1. Abra o `JOGAR.html` com dois cliques OU rode `python servidor.py`.
 2. Atalhos:
@@ -93,5 +139,8 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
    - [F]              : Ligar / Desligar Fonte de Luz 1 (Lanterna)
    - [L]              : Ligar / Desligar Fonte de Luz 2 (Luminárias do Teto)
    - [V]              : Câmera livre no mouse (OrbitControls)
+   - [T]              : Liga / Desliga as texturas
+   - [U]              : Grade de teste UV no lugar das texturas
+   - [G]              : Painel com o mapa UV de cada modelo (aperte de novo p/ o próximo)
    - [H] / [P] / [Esc]: Eixos e grade / Salvar print (.png) / Menu
 ================================================================================
