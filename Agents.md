@@ -8,7 +8,7 @@ Este documento fornece todo o contexto técnico, arquitetural e acadêmico do pr
 
 * **Nome:** Backrooms — Jogo 3D de Terror em Primeira Pessoa
 * **Contexto Acadêmico:** Projeto prático da disciplina de **Computação Gráfica** (UNIFESP — Turma I).
-* **Integrantes do Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Varenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
+* **Integrantes do Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 * **Stack Tecnológica:**
   * **Motor Gráfico:** **Three.js r186 (WebGL2)** — incluído localmente em `libs/` (sem dependência de CDN para funcionar 100% offline).
   * **Linguagem:** JavaScript moderno (ES Modules nativos no navegador, `target: es2022`).

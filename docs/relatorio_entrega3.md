@@ -1,6 +1,6 @@
 # Relatório — Entrega 3 (Computação Gráfica)
 **Projeto:** Backrooms (Jogo 3D de Terror em Primeira Pessoa)  
-**Integrantes:** Douglas Vinícius Farias Rosa, Felipe do Carmo Varenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
+**Integrantes:** Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 
 ---
 

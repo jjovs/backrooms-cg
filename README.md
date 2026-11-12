@@ -2,7 +2,7 @@
 
 Jogo de terror em primeira pessoa inspirado nas *Backrooms*, feito em **Three.js r186 (WebGL2)** para a disciplina de Computação Gráfica (Turma I).
 
-**Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Varenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
+**Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 
 > **Situação:** esta branch (`entrega-4-texturas`) tem a **Entrega 4 (texturas e materiais)**, construída sobre a cena estática da Entrega 3 (`entrega-3-simples`: duas câmeras e duas fontes de luz). A jogabilidade da Entrega 1 (perseguição, andar pelo labirinto) está desligada nesta versão, para cada mudança na imagem vir só da câmera, da luz ou da textura.
 
