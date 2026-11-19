@@ -263,6 +263,7 @@ export function createGame({ scene, camera, player, level, dog, stalker, flashli
 
   function vencer() {
     st.status = 'vitoria';
+    hud.chefe(null);
     door.userData.open();
     sfx.vitoria();
     const bonusTempo = Math.max(0, Math.round((TEMPO_REFERENCIA - st.time) * PONTOS.bonusTempo));
@@ -273,6 +274,7 @@ export function createGame({ scene, camera, player, level, dog, stalker, flashli
 
   function perder() {
     st.status = 'derrota';
+    hud.chefe(null);
     sfx.derrota();
     st.endTimer = 1.0;
   }
