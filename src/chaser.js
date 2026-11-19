@@ -1,11 +1,13 @@
 // IA de perseguição: busca em largura (BFS) na grade do mapa até a célula do jogador
 // e movimento suave de centro em centro de célula. Recalcula o caminho a cada 0,25 s.
+// Entrega 5: o mesmo perseguidor serve para o Cachorro e o Espreitador, e pode ser atordoado (stun)
+// pelo flash da lanterna; enquanto atordoado ele fica parado e não pega o jogador.
 import * as THREE from 'three';
 import { MAP, COLS, ROWS, CELL } from './world/map.js';
 
 const BLOCKED = new Set(['#', 'C', 'x']);     // paredes, pilares e pilhas de caixas
 
-function cellOf(p) {
+export function cellOf(p) {
   return {
     col: Math.floor((p.x + (COLS * CELL) / 2) / CELL),
     row: Math.floor((p.z + (ROWS * CELL) / 2) / CELL),
@@ -17,7 +19,7 @@ const center = (col, row) => new THREE.Vector3(
 const free = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !BLOCKED.has(MAP[r][c]);
 
 // caminho em células, da origem (exclusive) ao destino (inclusive)
-function bfs(from, to) {
+export function bfs(from, to) {
   const key = (c, r) => r * COLS + c;
   const prev = new Map([[key(from.col, from.row), -1]]);
   const queue = [[from.col, from.row]];
@@ -56,6 +58,13 @@ export class Chaser {
     this.path = [];
     this.repath = 0;
     this.currentSpeed = 0;
+    this.stunned = 0;            // segundos restantes de atordoamento
+  }
+
+  stun(seconds) {
+    this.awake = true;
+    this.stunned = Math.max(this.stunned, seconds);
+    this.currentSpeed = 0;
   }
 
   // retorna true quando alcança o jogador
@@ -64,6 +73,7 @@ export class Chaser {
     const flatDist = Math.hypot(playerPos.x - pos.x, playerPos.z - pos.z);
     if (!this.awake && flatDist < this.wakeDistance) this.awake = true;
     if (!this.awake) { this.currentSpeed = 0; return false; }
+    if (this.stunned > 0) { this.stunned -= dt; this.currentSpeed = 0; return false; }
     if (flatDist < this.catchDistance) return true;
 
     this.repath -= dt;

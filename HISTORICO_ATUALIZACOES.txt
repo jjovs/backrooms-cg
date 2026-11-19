@@ -9,7 +9,7 @@ NOTA PARA AGENTES DE IA: Este arquivo DEVE ser atualizado automaticamente sempre
 que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md).
 
 --------------------------------------------------------------------------------
-1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-4-texturas)
+1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-5-jogabilidade)
 --------------------------------------------------------------------------------
 [A] CENÁRIO E MODELOS 3D ESTÁTICOS (src/world/ e src/characters/)
   - Labirinto 3D das Backrooms (48m x 48m, células de 3x3m, pé-direito de 3m)
@@ -17,25 +17,17 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
   - Texturas em arquivos PNG (`assets/textures/`), ver item [C].
   - Objetos de cenário (`src/world/props.js`): cadeiras de escritório, caixas,
     placa de piso molhado e garrafa de Água de Amêndoa (`LatheGeometry`).
-  - Personagens posicionados de forma estática (sem animações) no corredor
-    principal para evidenciar a Projeção Perspectiva sobre objetos próximos e
-    distantes:
-      * Personagem do Jogador (`playerBody`, `src/characters/mannequin.js`)
-        parado em `(-19.5, 0, -16.8)`.
-      * Cachorro (`dog`, `assets/models/cachorro.glb`) próximo, a 3,0 m do
-        personagem `(-19.2, 0, -13.8)`.
-      * Garrafa de Água de Amêndoa (`level.item`) em distância média, a 4,8 m
-        `(-19.85, 0, -12.0)`.
-      * Espreitador (`stalker`, `src/characters/stalker.js`) distante, a 8,6 m
-        no fundo do corredor `(-19.5, 0, -8.2)`.
+  - Entrega 5: a cena estática das Entregas 3 e 4 virou o jogo completo
+    (ver item [D]). O Cachorro nasce na célula D, o Espreitador na célula B e
+    o jogador na célula P da planta; são 5 garrafas (I), 3 pilhas (b) e a
+    porta de saída (E).
 
 [B] CÂMERAS, PROJEÇÃO PERSPECTIVA E ILUMINAÇÃO (src/main.js)
   - Duas Posições de Câmera Fixas (`Tecla C` ou `1` e `2`):
-      1. Câmera 1 (`camera`): Visão em 1ª Pessoa nos olhos do personagem parado
-         `(-19.5, 1.65, -16.8)` olhando para o corredor à frente.
-      2. Câmera 2 (`cam2`): Visão da Câmera Externa no alto do corredor atrás do
-         personagem `(-18.75, 2.45, -19.8)`, mostrando o personagem parado e os
-         modelos iluminados à frente dele.
+      1. Câmera 1 (`camera`): 1ª pessoa, nos olhos do jogador (1,65 m).
+      2. Câmera 2 (`cam2`): câmera externa que acompanha o jogador por trás e
+         por cima (3ª pessoa), mostrando o avatar; um raio contra as paredes
+         impede que ela atravesse o cenário.
       * Opcionalmente, a `Tecla V` permite girar uma câmera livre (`OrbitControls`)
         com o mouse ao redor da cena estática.
   - Projeção Perspectiva e Matriz MVP (`src/main.js`):
@@ -70,6 +62,22 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
     das texturas · Tecla G: painel com o mapa UV de cada modelo
     (`src/textures/uvPanel.js`).
   - `tools/build.mjs` embute o .glb e as 13 imagens (base64) no `JOGAR.html`.
+
+[D] JOGABILIDADE, INTERAÇÃO E PONTUAÇÃO (Entrega 5, `src/game/`)
+  - Objetivo: pegar as 5 garrafas de Água de Amêndoa e sair pela porta de
+    SAÍDA (salão sudeste). Com 5 garrafas a porta destranca e o Espreitador
+    acorda (luzes piscam).
+  - Controles: WASD + mouse, Shift corre (fôlego), Espaço pula, E pega/abre,
+    Q ou botão direito = flash, F lanterna, C câmera, R reinicia, Esc pausa.
+  - Regras (`src/game/game.js`): 3 vidas; inimigo encosta = perde vida e
+    volta ao início; lanterna gasta 1%/s, flash gasta 20% e atordoa os
+    inimigos no cone de luz (4 s Cachorro, 3 s Espreitador); pilha recarrega
+    45%.
+  - Pontos: garrafa +100, pilha +25, atordoar +50/+75, perder vida -150;
+    na saída +500, +200 por vida e +2 por segundo abaixo de 5 min.
+  - HUD (`src/game/hud.js` + `index.html`): pontos, garrafas, vidas, tempo,
+    barras de bateria e fôlego, aviso de interação, mensagens, telas de
+    vitória e de derrota com a conta dos pontos.
 
 --------------------------------------------------------------------------------
 2. HISTÓRICO DETALHADO DE COMMITS E ATUALIZAÇÕES
@@ -131,17 +139,39 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
       o empacotador alternativo tinha a lista de arquivos fixa e não
       enxergaria os módulos novos.
 
+[ENTREGA 5 — JOGABILIDADE na branch `entrega-5-jogabilidade`] — (19/11/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `src/game/game.js`, `src/game/hud.js`,
+  `src/game/objects.js`, `src/game/sfx.js`, `docs/entrega5/` (vídeo)
+  Arquivos modificados: `src/main.js`, `src/player.js`, `src/chaser.js`,
+  `src/world/map.js`, `src/world/backrooms.js`, `src/characters/stalker.js`,
+  `src/characters/dog.js`, `index.html`, `JOGAR.html`, `README.md`,
+  `Agents.md`, `HISTORICO_ATUALIZACOES.txt`
+  O que foi incluído / modificado:
+    - O jogo voltou a ser jogável: andar, correr com fôlego, pular, pegar
+      itens, flash da lanterna, inimigos perseguindo, vidas e pontuação.
+    - Planta com 5 garrafas, 3 pilhas e a porta de saída; a cadeira tombada
+      e a placa de piso molhado têm altura e dá para pular por cima.
+    - Espreitador anda (ciclo de passos) quando persegue; Cachorro e
+      Espreitador tremem quando atordoados.
+    - Câmera 2 agora segue o jogador (3ª pessoa) em vez de ficar parada.
+    - Menu com objetivo, tabela de pontos e controles; telas de vitória e
+      derrota; tecla R reinicia.
+
 --------------------------------------------------------------------------------
-3. COMO TESTAR (BRANCH entrega-4-texturas)
+3. COMO TESTAR (BRANCH entrega-5-jogabilidade)
 --------------------------------------------------------------------------------
 1. Abra o `JOGAR.html` com dois cliques OU rode `python servidor.py`.
-2. Atalhos:
+2. Clique em Jogar (o mouse fica preso; Esc pausa).
+3. Atalhos:
+   - [W][A][S][D] + mouse : andar e olhar · [Shift] correr · [Espaço] pular
+   - [E]              : Pegar garrafa/pilha ou abrir a porta de saída
+   - [Q] / botão dir. : Flash da lanterna (atordoa inimigos)
+   - [R]              : Reiniciar a partida
    - [C] ou [1] / [2] : Alternar entre Câmera 1 (1ª Pessoa) e Câmera 2 (Externa)
    - [F]              : Ligar / Desligar Fonte de Luz 1 (Lanterna)
    - [L]              : Ligar / Desligar Fonte de Luz 2 (Luminárias do Teto)
-   - [V]              : Câmera livre no mouse (OrbitControls)
-   - [T]              : Liga / Desliga as texturas
-   - [U]              : Grade de teste UV no lugar das texturas
-   - [G]              : Painel com o mapa UV de cada modelo (aperte de novo p/ o próximo)
-   - [H] / [P] / [Esc]: Eixos e grade / Salvar print (.png) / Menu
+   - [V]              : Câmera livre no mouse (OrbitControls, pausa o jogo)
+   - [T] / [U] / [G]  : Texturas / Grade UV / Mapa UV (Entrega 4)
+   - [M] / [H] / [P]  : Som / Eixos e grade / Salvar print (.png)
 ================================================================================

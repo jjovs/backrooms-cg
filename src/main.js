@@ -1,10 +1,12 @@
-// Ponto de entrada (Entrega 4 — Texturas e materiais):
-// Cena 3D estática com 2 câmeras (1ª Pessoa e Externa), projeção perspectiva (MVP), 2 fontes de luz
-// e todos os personagens, objetos e cenário texturizados a partir de arquivos PNG (assets/textures/).
+// Ponto de entrada (Entrega 5 — Jogabilidade, interação e pontuação):
+// o jogo completo. O jogador anda em 1ª pessoa (ou com a câmera externa), coleta 5 garrafas de
+// Água de Amêndoa e pilhas, foge do Cachorro e do Espreitador (ou os atordoa com o flash da lanterna)
+// e escapa pela porta de SAÍDA. Pontuação, vidas, bateria e fôlego aparecem no HUD.
+// Mantém as 2 câmeras e as 2 fontes de luz da Entrega 3 e as texturas da Entrega 4.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { buildWorld } from './world/backrooms.js';
-import { WALL_H, COLS } from './world/map.js';
+import { WALL_H, COLS, cellCenter } from './world/map.js';
 import { createStalker } from './characters/stalker.js';
 import { createDog } from './characters/dog.js';
 import { DOG_GLB } from './characters/dog_asset.js';
@@ -12,6 +14,12 @@ import { createMannequin } from './characters/mannequin.js';
 import { texturesReady } from './world/textures.js';
 import { criarModosDeTextura } from './textures/uv.js';
 import { criarPainelUV } from './textures/uvPanel.js';
+import { Player } from './player.js';
+import { bfs, cellOf } from './chaser.js';
+import { Hum } from './audio.js';
+import { createGame, PONTOS } from './game/game.js';
+import { createHud } from './game/hud.js';
+import { Sfx } from './game/sfx.js';
 
 // ---------------- renderizador ----------------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -30,30 +38,19 @@ const FOG = 0x2e2612;
 scene.background = new THREE.Color(FOG);
 scene.fog = new THREE.FogExp2(FOG, 0.045);
 
-// ---------------- câmeras e projeção perspectiva (Entrega 3) ----------------
-// A matriz de Projeção Perspectiva (projectionMatrix) é definida pelo THREE.PerspectiveCamera
-// com FOV = 70°, proporção da tela (aspect), plano próximo (near = 0.05) e distante (far = 120).
-
-// Câmera 1: Visão em 1ª Pessoa (posicionada nos olhos do personagem parado: y = 1.65 m)
+// ---------------- câmeras (Entrega 3) ----------------
+// Câmera 1: 1ª pessoa, nos olhos do jogador (1,65 m). É ela que o mouse gira.
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
-camera.position.set(-19.5, 1.65, -16.8);
-camera.lookAt(-19.5, 1.35, -10.0); // Define a matriz View (camera.matrixWorldInverse)
 scene.add(camera);
-
-// Câmera 2: Visão da Câmera Externa no alto do corredor (mostra o personagem parado e a cena)
+// Câmera 2: câmera externa que acompanha o jogador por trás e por cima (3ª pessoa)
 const cam2 = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
-cam2.position.set(-18.75, 2.45, -19.8);
-cam2.lookAt(-19.45, 1.2, -13.0);   // Define a matriz View (cam2.matrixWorldInverse)
 scene.add(cam2);
-
 let usarCam2 = false;
 
 // ---------------- 2 fontes de luz (Entrega 3) ----------------
-// Luz ambiente fraca apenas para não deixar as sombras 100% pretas
 const hemiLight = new THREE.HemisphereLight(0xfff0c0, 0x4a3c18, 0.25);
 scene.add(hemiLight);
-
-// Fonte de Luz 1 (Tecla F): Lanterna do personagem (SpotLight direcional com sombra)
+// Fonte de Luz 1 (F): lanterna do jogador. Na Entrega 5 ela tem bateria e dispara o flash (Q / botão direito).
 const flashlight = new THREE.SpotLight(0xfff6e0, 32, 22, 0.5, 0.55, 1.5);
 flashlight.position.set(0.15, -0.15, 0);
 flashlight.target.position.set(0, -0.1, -1);
@@ -63,41 +60,40 @@ flashlight.shadow.camera.near = 0.1;
 flashlight.shadow.camera.far = 22;
 flashlight.shadow.bias = -0.0005;
 camera.add(flashlight, flashlight.target);
+// Fonte de Luz 2 (L): luminárias do teto (PointLights criadas no buildWorld)
 
-// Fonte de Luz 2 (Tecla L): Luminárias do teto (PointLights criadas no buildWorld)
-// ---------------- nível e personagens estáticos ----------------
+// ---------------- nível e personagens ----------------
 const level = buildWorld(scene);
 
-// Personagem do jogador parado no corredor
+// avatar do jogador (aparece na câmera externa)
 const playerBody = createMannequin({ showLabel: false });
-playerBody.position.set(-19.5, 0, -16.8);
-playerBody.rotation.y = 0; // Olhando para o sul (+Z), ao longo do corredor
-playerBody.visible = false; // Oculto na 1ª pessoa; visível na Câmera 2
+playerBody.visible = false;
 scene.add(playerBody);
 
-// Objeto próximo (a 3,0 m do personagem): Cachorro parado
 const dog = await createDog(DOG_GLB);
-dog.position.set(-19.2, 0, -13.8);
-dog.rotation.y = Math.PI; // Virado de frente para o personagem (-Z)
+dog.position.copy(level.markers.D);
+dog.rotation.y = -Math.PI / 2;              // olhando para oeste, de frente para o corredor
 scene.add(dog);
 
-// Objeto médio (a 4,8 m do personagem): Garrafa de Água de Amêndoa parada
-level.item.position.set(-19.85, 0, -12.0);
-
-// Objeto distante (a 8,6 m no fundo do corredor): Espreitador parado
 const stalker = createStalker();
-stalker.position.set(-19.5, 0, -8.2);
-stalker.rotation.y = Math.PI; // Virado de frente para o personagem (-Z)
+stalker.position.copy(level.markers.B);
+stalker.rotation.y = Math.PI;               // olhando para a entrada do salão (norte)
 scene.add(stalker);
 
-// Aplica o Modelo de Iluminação de Phong (MeshPhongMaterial: ambiente + difusa + especular)
+// ---------------- jogador e regras ----------------
+const player = new Player(camera, renderer.domElement, level.colliders);
+const hud = createHud();
+const sfx = new Sfx();
+const game = createGame({ scene, camera, player, level, dog, stalker, flashlight, hud, sfx });
+
+// Modelo de Iluminação de Phong (MeshPhongMaterial: ambiente + difusa + especular) — Entrega 3
 scene.traverse((obj) => {
   if (!obj.isMesh || !obj.material || obj.material.isMeshBasicMaterial) return;
   const old = obj.material;
   obj.material = new THREE.MeshPhongMaterial({
     color: old.color,
     map: old.map,
-    bumpMap: old.bumpMap,          // Entrega 4: relevo a partir da textura (a luz "pega" nas fibras e veias)
+    bumpMap: old.bumpMap,
     bumpScale: old.bumpScale ?? 1,
     emissive: old.emissive || new THREE.Color(0x000000),
     emissiveIntensity: old.emissiveIntensity ?? 1,
@@ -111,11 +107,9 @@ scene.traverse((obj) => {
 });
 
 // ---------------- texturas e coordenadas UV (Entrega 4) ----------------
-// T: liga/desliga as texturas · U: grade de teste UV no lugar das texturas · G: painel com o mapa UV
 const modosTextura = criarModosDeTextura(scene);
-const dogBody = dog.getObjectByName('Dog_Body');
 const painelUV = criarPainelUV(document.body, [
-  { nome: 'Cachorro · corpo', mesh: dogBody, geometria: 'malha do Blender (.glb), 2.600 triângulos', mapeamento: 'projeção cúbica (box mapping) gerada no código; 1 repetição = 0,3 m' },
+  { nome: 'Cachorro · corpo', mesh: dog.getObjectByName('Dog_Body'), geometria: 'malha do Blender (.glb), 2.600 triângulos', mapeamento: 'projeção cúbica (box mapping) gerada no código; 1 repetição = 0,3 m' },
   { nome: 'Espreitador · tronco', mesh: stalker.getObjectByName('Tronco'), geometria: 'LatheGeometry (revolução de um perfil)', mapeamento: 'u = ângulo da volta, v = posição ao longo do perfil' },
   { nome: 'Espreitador · crânio', mesh: stalker.getObjectByName('Crânio'), geometria: 'SphereGeometry esticada (0,85 × 1,3 × 1)', mapeamento: 'esférico: u = longitude, v = latitude' },
   { nome: 'Espreitador · crachá', mesh: stalker.getObjectByName('Crachá'), geometria: 'BoxGeometry fina', mapeamento: 'cada face recebe a imagem inteira (0 a 1)' },
@@ -123,12 +117,11 @@ const painelUV = criarPainelUV(document.body, [
   { nome: 'Garrafa · rótulo', mesh: level.item.getObjectByName('Rótulo') ?? level.item, geometria: 'CylinderGeometry aberto', mapeamento: 'cilíndrico: u = volta, v = altura' },
 ]);
 
-// Cálculo explícito da matriz MVP (Model * View * Projection) usada para projetar o 3D no 2D
+// Cálculo explícito da matriz MVP (Model * View * Projection) — Entrega 3
 const matMVP = new THREE.Matrix4();
 function calcularMVP(obj, camAtiva) {
   obj.updateMatrixWorld(true);
   camAtiva.updateMatrixWorld(true);
-  // Model = obj.matrixWorld | View = camAtiva.matrixWorldInverse | Projection = camAtiva.projectionMatrix
   matMVP.multiplyMatrices(camAtiva.projectionMatrix, camAtiva.matrixWorldInverse);
   matMVP.multiply(obj.matrixWorld);
   return matMVP;
@@ -156,15 +149,8 @@ const helpers = { on: false, list: [], boxes: [] };
   origin.position.y = 0.02;
   scene.add(grid, origin);
   helpers.list.push(grid, origin);
-  for (const obj of [playerBody, stalker, dog, level.item, ...level.props]) {
-    const ax = new THREE.AxesHelper(1);
-    ax.position.y = 0.02;
-    obj.add(ax);
-    helpers.list.push(ax);
-  }
-  for (const obj of [playerBody, stalker, dog]) {
+  for (const obj of [stalker, dog]) {
     const box = new THREE.Box3();
-    measure(obj, box);
     const bh = new THREE.Box3Helper(box, 0xff3df0);
     scene.add(bh);
     helpers.boxes.push({ obj, box });
@@ -177,7 +163,7 @@ function setHelpers(on) {
   helpers.list.forEach((h) => (h.visible = on));
 }
 
-// ---------------- câmera orbital opcional (OrbitControls na tecla V) ----------------
+// ---------------- câmera orbital livre (tecla V, pausa o jogo) ----------------
 const camOrbit = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120);
 const orbit = new OrbitControls(camOrbit, renderer.domElement);
 orbit.enabled = false;
@@ -186,95 +172,123 @@ orbit.minDistance = 0.4;
 orbit.maxDistance = 12;
 
 const ray = new THREE.Raycaster(), rayDir = new THREE.Vector3();
-function clampOrbitCamera() {
-  rayDir.subVectors(camOrbit.position, orbit.target);
+// afasta a câmera de `from` até `to`, parando antes de paredes e pilares
+function clampAgainstWalls(from, to, target) {
+  rayDir.subVectors(to, from);
   const dist = rayDir.length();
   rayDir.normalize();
-  ray.set(orbit.target, rayDir);
+  ray.set(from, rayDir);
   ray.far = dist;
   const hit = ray.intersectObjects(level.occluders, false)[0];
-  if (hit) camOrbit.position.copy(orbit.target).addScaledVector(rayDir, Math.max(0.3, hit.distance - 0.25));
-  camOrbit.position.y = THREE.MathUtils.clamp(camOrbit.position.y, 0.15, WALL_H - 0.12);
+  target.copy(hit ? from.clone().addScaledVector(rayDir, Math.max(0.3, hit.distance - 0.25)) : to);
+  target.y = THREE.MathUtils.clamp(target.y, 0.15, WALL_H - 0.12);
 }
 
-// ---------------- modos e seleção de câmera ----------------
+// Câmera 2 (externa): atrás e acima do jogador, olhando para frente dele
+const c2Head = new THREE.Vector3(), c2Want = new THREE.Vector3(), c2Look = new THREE.Vector3(), c2Fwd = new THREE.Vector3();
+function updateCam2(dt, snap = false) {
+  camera.getWorldDirection(c2Fwd); c2Fwd.y = 0; c2Fwd.normalize();
+  const p = player.position;
+  c2Head.set(p.x, p.y + 1.6, p.z);
+  c2Want.set(p.x - c2Fwd.x * 2.9, p.y + 2.45, p.z - c2Fwd.z * 2.9);
+  clampAgainstWalls(c2Head, c2Want, c2Want);
+  cam2.position.lerp(c2Want, snap ? 1 : 1 - Math.exp(-dt * 10));
+  c2Look.set(p.x + c2Fwd.x * 1.6, p.y + 1.1, p.z + c2Fwd.z * 1.6);
+  cam2.lookAt(c2Look);
+  // avatar acompanha o jogador
+  playerBody.position.copy(p);
+  playerBody.rotation.y = player.yaw;
+}
+
+// ---------------- modos ----------------
+// 'menu' (pausa) · 'play' (jogando) · 'inspect' (câmera livre) · 'fim' (vitória ou derrota)
 let mode = 'menu';
 const $ = (id) => document.getElementById(id);
+const hum = new Hum();
+let dragLook = false;
+let started = false;
 
-function setStaticCamera(useSecondCam) {
-  usarCam2 = useSecondCam;
-  mode = 'play';
-  orbit.enabled = false;
-  document.body.dataset.mode = 'play';
-  playerBody.visible = usarCam2;
-  updateHud();
+function setMode(m) {
+  mode = m;
+  document.body.dataset.mode = m;
+  orbit.enabled = m === 'inspect';
+  playerBody.visible = (m === 'play' || m === 'fim') && usarCam2;
 }
 
-function toggleOrbitMode() {
-  if (mode === 'inspect') {
-    setStaticCamera(usarCam2);
-  } else {
-    mode = 'inspect';
-    document.body.dataset.mode = 'inspect';
-    playerBody.visible = true;
-    orbit.target.set(-19.4, 1.1, -13.8);
-    camOrbit.position.set(-18.6, 1.9, -16.2);
-    orbit.enabled = true;
-    orbit.update();
-    updateHud();
-  }
+function startPlay() {
+  if (game.over) game.reset();
+  hum.start();
+  started = true;
+  $('play-btn').textContent = 'Continuar';
+  if (dragLook) { setMode('play'); return; }
+  try {
+    const r = player.controls.domElement.requestPointerLock?.();
+    if (r && r.catch) r.catch(() => { dragLook = true; setMode('play'); });
+  } catch { dragLook = true; setMode('play'); }
 }
 
-$('play-btn').addEventListener('click', () => setStaticCamera(false));
-$('inspect-btn').addEventListener('click', () => setStaticCamera(true));
+function restart() {
+  game.reset();
+  updateCam2(0, true);
+  startPlay();
+}
+
+function setCamera(useSecond) {
+  usarCam2 = useSecond;
+  if (usarCam2) updateCam2(0, true);
+  playerBody.visible = (mode === 'play' || mode === 'fim') && usarCam2;
+}
+
+player.controls.addEventListener('lock', () => setMode('play'));
+player.controls.addEventListener('unlock', () => { if (mode === 'play') setMode('menu'); });
+// Plano B: se o navegador recusar travar o mouse, olha com "clicar e arrastar"
+document.addEventListener('pointerlockerror', () => { dragLook = true; setMode('play'); });
+const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!dragLook || mode !== 'play' || !(e.buttons & 1)) return;
+  euler.setFromQuaternion(camera.quaternion);
+  euler.y -= e.movementX * 0.003;
+  euler.x = THREE.MathUtils.clamp(euler.x - e.movementY * 0.003, -1.5, 1.5);
+  camera.quaternion.setFromEuler(euler);
+});
+// botão direito do mouse = flash
+renderer.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
+renderer.domElement.addEventListener('mousedown', (e) => { if (e.button === 2 && mode === 'play') game.flash(); });
+
+$('play-btn').addEventListener('click', startPlay);
+$('restart-btn').addEventListener('click', restart);
+$('again-btn').addEventListener('click', restart);
 
 addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && mode === 'play') e.preventDefault();
   if (e.repeat) return;
   switch (e.code) {
-    case 'KeyC':
-      setStaticCamera(!usarCam2);
-      break;
-    case 'Digit1':
-      setStaticCamera(false);
-      break;
-    case 'Digit2':
-      setStaticCamera(true);
-      break;
+    case 'Space': if (mode === 'play' && !game.over && player.jump()) sfx.pulo(); break;
+    case 'KeyE': if (mode === 'play') game.interact(); break;
+    case 'KeyQ': if (mode === 'play') game.flash(); break;
+    case 'KeyF': game.toggleFlashlight(); break;
+    case 'KeyR': if (started) restart(); break;
+    case 'KeyC': setCamera(!usarCam2); break;
+    case 'Digit1': setCamera(false); break;
+    case 'Digit2': setCamera(true); break;
     case 'KeyV':
-      toggleOrbitMode();
+      if (mode === 'inspect') { setMode('menu'); break; }
+      if (player.locked) player.controls.unlock();
+      setMode('inspect');
+      orbit.target.set(player.position.x, 1.1, player.position.z);
+      camOrbit.position.copy(camera.position).add(new THREE.Vector3(1.2, 0.5, 1.2));
+      orbit.update();
       break;
-    case 'KeyF':
-      flashlight.visible = !flashlight.visible;
-      updateHud();
-      break;
-    case 'KeyL':
-      level.setLights(!level.lightsOn);
-      updateHud();
-      break;
-    case 'KeyH':
-      setHelpers(!helpers.on);
-      break;
-    case 'KeyT':
-      modosTextura.alternarTexturas();
-      updateHud();
-      break;
-    case 'KeyU':
-      modosTextura.alternarGradeUV();
-      painelUV.atualizar();
-      updateHud();
-      break;
-    case 'KeyG':
-      painelUV.proximo();
-      break;
-    case 'KeyP':
-      saveScreenshot();
-      break;
+    case 'KeyL': level.setLights(!level.lightsOn); break;
+    case 'KeyM': hum.toggle(); sfx.on = !sfx.on; break;
+    case 'KeyH': setHelpers(!helpers.on); break;
+    case 'KeyT': modosTextura.alternarTexturas(); break;
+    case 'KeyU': modosTextura.alternarGradeUV(); painelUV.atualizar(); break;
+    case 'KeyG': painelUV.proximo(); break;
+    case 'KeyP': saveScreenshot(); break;
     case 'Escape':
-      mode = mode === 'menu' ? 'play' : 'menu';
-      orbit.enabled = false;
-      document.body.dataset.mode = mode;
-      playerBody.visible = mode === 'play' && usarCam2;
-      $('play-btn').textContent = 'Visão 1ª Pessoa (Tecla 1)';
+      if (dragLook && mode === 'play') setMode('menu');
+      else if (mode === 'inspect') setMode('menu');
       break;
   }
 });
@@ -285,8 +299,7 @@ function getActiveCamera() {
 }
 
 function saveScreenshot() {
-  const camAtiva = getActiveCamera();
-  renderer.render(scene, camAtiva);
+  renderer.render(scene, getActiveCamera());
   renderer.domElement.toBlob((blob) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -296,39 +309,70 @@ function saveScreenshot() {
   });
 }
 
-// ---------------- HUD ----------------
+// tabela de pontos no menu (vem das regras, para nunca ficar desatualizada)
+$('pontos-tabela').innerHTML = [
+  ['Água de Amêndoa', `+${PONTOS.garrafa}`], ['Pilha', `+${PONTOS.pilha}`],
+  ['Atordoar o Cachorro', `+${PONTOS.atordoarCachorro}`], ['Atordoar o Espreitador', `+${PONTOS.atordoarEspreitador}`],
+  ['Perder uma vida', `${PONTOS.perderVida}`], ['Escapar pela SAÍDA', `+${PONTOS.saida}`],
+  ['Bônus por vida restante', `+${PONTOS.bonusPorVida}`], ['Bônus de tempo', `+${PONTOS.bonusTempo}/s abaixo de 5:00`],
+].map(([a, b]) => `<span>${a}</span><b>${b}</b>`).join('');
+
+// ---------------- HUD técnico (canto superior direito) ----------------
+let hudTimer = 0, frames = 0;
 const f2 = (v) => v.toFixed(2).replace('.', ',');
-function updateHud() {
-  const camAtiva = getActiveCamera();
-  const p = camAtiva.position;
-  const nomeCam = mode === 'inspect'
-    ? 'Câmera Livre (Mouse)'
-    : usarCam2
-      ? 'Câmera 2: Visão Externa (Personagem Parado)'
-      : 'Câmera 1: Visão 1ª Pessoa';
-  $('stats').textContent = `${nomeCam} · pos (${f2(p.x)}, ${f2(p.y)}, ${f2(p.z)}) · Lanterna [F]: ${flashlight.visible ? 'ON' : 'OFF'} · Luz Teto [L]: ${level.lightsOn ? 'ON' : 'OFF'} · Texturas [T/U]: ${{ textura: 'ON', sem: 'OFF', uv: 'GRADE UV' }[modosTextura.modo]}`;
+function updateStats(dt) {
+  frames++;
+  hudTimer += dt;
+  if (hudTimer < 0.25) return;
+  const fps = Math.round(frames / hudTimer);
+  frames = 0; hudTimer = 0;
+  const p = player.position;
+  $('stats').textContent = `${fps} FPS · ${usarCam2 ? 'Câmera 2 (externa)' : 'Câmera 1 (1ª pessoa)'} · (${f2(p.x)}, ${f2(p.z)})`;
   $('rec').textContent = usarCam2 ? 'REC · CAM 02' : 'REC · CAM 01';
 }
-updateHud();
 
-// ---------------- loop de renderização (cena estática, sem animações) ----------------
-renderer.setAnimationLoop(() => {
+// ---------------- loop ----------------
+function frame(dt, t, render = true) {
+  const playing = mode === 'play' && !game.over;
+  if (playing) player.update(dt);
+  game.update(dt, t, playing);
+  if (game.over && mode === 'play' && game.state.endTimer <= 0) {
+    setMode('fim');
+    if (player.locked) player.controls.unlock();
+  }
+  if (usarCam2 && mode !== 'inspect') updateCam2(dt);
   if (mode === 'inspect') {
     orbit.update();
-    clampOrbitCamera();
+    clampAgainstWalls(orbit.target, camOrbit.position, camOrbit.position);
   }
-  const camAtiva = getActiveCamera();
-  calcularMVP(dog, camAtiva);
-  renderer.render(scene, camAtiva);
+  if (helpers.on) helpers.boxes.forEach((b) => measure(b.obj, b.box));
+  updateStats(dt);
+  if (render) renderer.render(scene, getActiveCamera());
+}
+
+const timer = new THREE.Timer();
+renderer.setAnimationLoop((now) => {
+  timer.update(now);
+  frame(Math.min(timer.getDelta(), 0.05), timer.getElapsed());
 });
+
+// Passo manual de tempo fixo (usado para gravar o vídeo quadro a quadro)
+let manualTime = 0;
+function step(dt, render = true) {
+  renderer.setAnimationLoop(null);
+  manualTime += dt;
+  frame(dt, manualTime, render);
+}
 
 addEventListener('resize', () => {
   const aspect = innerWidth / innerHeight;
-  camera.aspect = cam2.aspect = camOrbit.aspect = aspect;
-  camera.updateProjectionMatrix();
-  cam2.updateProjectionMatrix();
-  camOrbit.updateProjectionMatrix();
+  for (const c of [camera, cam2, camOrbit]) { c.aspect = aspect; c.updateProjectionMatrix(); }
   renderer.setSize(innerWidth, innerHeight);
 });
 
-window.app = { texturesReady, modosTextura, painelUV, THREE, measure, scene, camera, cam2, camOrbit, calcularMVP, renderer, playerBody, level, stalker, dog, flashlight, setStaticCamera, setHelpers };
+updateCam2(0, true);
+window.app = {
+  THREE, scene, camera, cam2, camOrbit, renderer, player, level, stalker, dog, playerBody, flashlight, game, hud, sfx,
+  measure, calcularMVP, texturesReady, modosTextura, painelUV, setHelpers, setCamera, setMode, startPlay, restart, step,
+  bfs, cellOf, cellCenter, get mode() { return mode; },
+};

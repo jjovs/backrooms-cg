@@ -213,6 +213,7 @@ export function createStalker() {
   }
 
   // ---------- pernas ----------
+  const legs = [];
   for (const s of [1, -1]) {
     const thigh = limb(0.62, 0.075, 0.05, skin);
     thigh.pivot.position.set(s * 0.12, -0.02, 0);
@@ -221,6 +222,7 @@ export function createStalker() {
     const shin = limb(0.62, 0.05, 0.035, skin);
     shin.pivot.rotation.x = 0.3;
     thigh.end.add(shin.pivot);
+    legs.push({ s, thigh, shin });
     const ankle = new THREE.Group();
     ankle.rotation.x = -0.12;
     shin.end.add(ankle);
@@ -240,14 +242,25 @@ export function createStalker() {
 
   // ---------- animação "idle" (respiração, braços, dedos, cabeça seguindo o jogador) ----------
   const tmp = new THREE.Vector3();
-  root.userData.update = (t, dt, target) => {
+  // Entrega 5: ciclo de caminhada quando persegue o jogador (speed em m/s) e tremor quando atordoado
+  let gait = 0;
+  root.userData.update = (t, dt, target, speed = 0, stunned = false) => {
+    const w = THREE.MathUtils.clamp(speed / 1.8, 0, 1);       // 0 = parado, 1 = andando
+    gait += dt * speed * 3.4;
+    for (const L of legs) {
+      const ph = Math.sin(gait + (L.s > 0 ? 0 : Math.PI));
+      L.thigh.pivot.rotation.x = -0.18 + ph * 0.55 * w;
+      L.shin.pivot.rotation.x = 0.3 + Math.max(0, -Math.cos(gait + (L.s > 0 ? 0 : Math.PI))) * 0.75 * w;
+    }
+    hips.position.y = 1.295 - Math.abs(Math.cos(gait)) * 0.05 * w;
     const b = Math.sin(t * 1.6);
     chest.scale.set(1 + b * 0.025, 1 + b * 0.01, 0.72 * (1 + b * 0.04));
     spine.rotation.x = 0.35 + b * 0.02;
     hips.position.x = Math.sin(t * 0.5) * 0.012;
 
     for (const a of arms) {
-      a.upper.pivot.rotation.x = -0.5 + Math.sin(t * 0.9 + a.s) * 0.06;
+      // andando: braços estendidos para frente, tentando agarrar
+      a.upper.pivot.rotation.x = -0.5 - w * 0.75 + Math.sin(t * 0.9 + a.s) * 0.06 + Math.sin(gait + (a.s > 0 ? Math.PI : 0)) * 0.12 * w;
       a.upper.pivot.rotation.z = a.s * (0.14 + Math.sin(t * 0.7 + a.s * 2) * 0.03);
       a.fore.pivot.rotation.x = -0.28 + Math.sin(t * 1.1 + a.s) * 0.08;
       a.fingers.forEach((f, i) => {
@@ -265,6 +278,7 @@ export function createStalker() {
     }
     const tw = Math.sin(t * 13.7) * Math.sin(t * 0.9);       // espasmos ocasionais
     head.rotation.z = (tw > 0.85 ? (tw - 0.85) * 3 : 0) + Math.sin(t * 0.5) * 0.05;
+    if (stunned) { head.rotation.z += Math.sin(t * 40) * 0.12; spine.rotation.x = 0.55; jaw.rotation.x = 0.6; }
   };
 
   root.userData.description = 'Inimigo perseguidor';

@@ -3,6 +3,8 @@
 //  D  Cachorro (nasce)   B  Espreitador       I  item (água de amêndoa)
 //  C  pilar              o  cadeira de escritório
 //  x  pilha de caixas    w  placa "piso molhado"
+//  b  pilha (recarrega a lanterna)            E  porta de saída (Entrega 5)
+//  I  agora aparece 5 vezes: são as 5 garrafas que o jogador precisa coletar
 import * as THREE from 'three';
 
 export const CELL = 3;        // metros por célula
@@ -10,20 +12,20 @@ export const WALL_H = 3;      // pé-direito (altura do teto)
 
 export const MAP = [
   '################',
-  '#P...#....x....#',
+  '#P...#....x..I.#',
   '#.##.#.##.##.#.#',
-  '#.#..o..#.....w#',
+  '#.#..ob.#.....w#',
   '#.#.#####.####.#',
   '#...#...D.#....#',
   '##.##.###.#.####',
-  '#.....#I..#....#',
+  '#.....#I..#...I#',
   '#.###.#####.##.#',
-  '#.#.....#......#',
+  '#b#.....#......#',
   '#.#.C..C#.C..C.#',
-  '#.x.....#......#',
+  '#.x..I..#......#',
   '###.#.###...B..#',
-  '#...#......C..C#',
-  '#.o.#.w........#',
+  '#...#....b.C..C#',
+  '#I..#.w.......E#',
   '################',
 ];
 

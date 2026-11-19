@@ -147,10 +147,33 @@ O projeto opera com três modos de visualização:
 
 ---
 
-## 5. Mapeamento Atual de Teclas
+### 4.6. Regras do Jogo (Entrega 5 — `src/game/`)
+* **`game.js`** concentra as regras: lista de coletáveis (garrafas `I` e pilhas `b` da planta), porta de saída (célula `E`), os dois `Chaser` (Cachorro e Espreitador), vidas, bateria, flash, pontuação (`PONTOS`), vitória e derrota. `createGame(...)` devolve `{ state, reset, interact, flash, toggleFlashlight, update }`.
+* **`hud.js`** só mexe no DOM (pontos, barras, avisos, telas finais); **`objects.js`** cria a pilha e a porta; **`sfx.js`** gera os sons com Web Audio.
+* `Player` (`src/player.js`) tem fôlego (`stamina`), pulo (`jump()`, gravidade 12 m/s²) e ignora colisores com altura `h` menor que a altura dos pés.
+* `window.app.step(dt, render)` avança o jogo com passo fixo (usado para gravar o vídeo quadro a quadro).
+
+## 5. Mapeamento Atual de Teclas (branch `entrega-5-jogabilidade`)
 
 | Tecla | Ação |
 |---|---|
+| `W A S D` / Setas + mouse | Movimentação e visão do jogador |
+| `Shift` | Correr (`4.6 m/s` vs `2.6 m/s`), gasta fôlego |
+| `Espaço` | Pular |
+| `E` | Pegar garrafa/pilha ou abrir a porta de saída |
+| `Q` / botão direito | Flash da lanterna (atordoa inimigos no cone de luz) |
+| `F` | Liga / Desliga **Luz 1: Lanterna (`SpotLight`)** |
+| `L` | Liga / Desliga **Luz 2: Luminárias do Teto (`PointLight`)** |
+| `C` / `1` / `2` | **Câmera 1 (1ª Pessoa)** ↔ **Câmera 2 (externa, segue o jogador)** |
+| `R` | Reinicia a partida |
+| `V` | Câmera livre (`OrbitControls`), pausa o jogo |
+| `T` / `U` / `G` | Texturas / grade UV / painel do mapa UV (Entrega 4) |
+| `H` | Liga / Desliga *helpers* visuais (`GridHelper`, `AxesHelper`, `Box3Helper`) |
+| `M` | Liga / Desliga o som |
+| `P` | Salva captura de tela (`.png`) do canvas atual |
+| `Esc` | Pausa / Volta ao menu |
+
+---|---|
 | `W A S D` / Setas | Movimentação do jogador no plano XZ |
 | `Shift` | Correr (`4.6 m/s` vs `2.6 m/s` andando) |
 | `C` | Alterna **Câmera 1 (1ª Pessoa)** ↔ **Câmera 2 (CCTV de Segurança no Teto)** |
@@ -201,9 +224,9 @@ npm run build      # executa node tools/build.mjs e atualiza o JOGAR.html
 
 * **Entrega 1 (Concluída):** Modelagem 3D do cenário Backrooms, objetos (*props*), Cachorro (`.glb` autoral) e Espreitador (hierárquico em código), colisão, perseguição BFS e modo inspeção.
 * **Entrega 3 (Implementada na branch atual):** Evidenciação matemática e visual da Matriz `MVP` (`Model`, `View`, `Projection`), projeção perspectiva ajustável (`FOV`), sistema de múltiplas câmeras (`1ª Pessoa` + `CCTV no Teto`), Modelo de Iluminação de Phong (`MeshPhongMaterial` em `src/materials.js`), controle individual de múltiplas fontes de luz (`F`, `L`, `K`) e relatório técnico (`docs/relatorio_entrega3.md`).
+* **Entrega 4 (branch `entrega-4-texturas`):** 13 texturas PNG, UVs por projeção cúbica no Cachorro, teclas T/U/G.
+* **Entrega 5 (branch `entrega-5-jogabilidade`):** jogo completo — coleta de 5 garrafas e pilhas, flash, fôlego, pulo, vidas, pontuação, vitória, derrota e reinício (`src/game/`).
 * **Backlog / Próximas Evoluções Possíveis:**
-  * Mecânica de coleta efetiva do item (`Água de Amêndoa`), contador de inventário no HUD e condição de vitória/saída do labirinto.
-  * Telas dedicadas de *Game Over* e *Vitória*.
-  * Comportamento ativo e animação de ataque para o **Espreitador** na batalha final.
+  * Animação de ataque para o **Espreitador**.
   * Áudio posicional 3D (`THREE.PositionalAudio`) para passos e latidos do Cachorro.
   * Otimização de geometrias estáticas do Espreitador com `BufferGeometryUtils`.

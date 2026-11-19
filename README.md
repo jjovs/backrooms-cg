@@ -4,7 +4,7 @@ Jogo de terror em primeira pessoa inspirado nas *Backrooms*, feito em **Three.js
 
 **Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 
-> **Situação:** esta branch (`entrega-4-texturas`) tem a **Entrega 4 (texturas e materiais)**, construída sobre a cena estática da Entrega 3 (`entrega-3-simples`: duas câmeras e duas fontes de luz). A jogabilidade da Entrega 1 (perseguição, andar pelo labirinto) está desligada nesta versão, para cada mudança na imagem vir só da câmera, da luz ou da textura.
+> **Situação:** esta branch (`entrega-5-jogabilidade`) tem a **Entrega 5 (jogabilidade, interação e pontuação)**: o jogo completo, com coleta de itens, inimigos, vidas, pontuação, vitória, derrota e reinício. Ela mantém as duas câmeras e as duas fontes de luz da Entrega 3 e as texturas da Entrega 4.
 
 ---
 
@@ -26,6 +26,21 @@ ou use a extensão **Live Server** do VS Code (botão direito no `index.html` �
 
 | Tecla | Ação |
 |---|---|
+| W A S D + mouse | andar e olhar (clique em **Jogar** para travar o mouse) |
+| Shift | correr (gasta fôlego; ao zerar, só volta a correr depois de recuperar 25%) |
+| Espaço | pular (dá para pular a cadeira tombada e a placa de piso molhado) |
+| E | pegar garrafa ou pilha / abrir a porta de saída |
+| Q ou botão direito | flash da lanterna: gasta 20% da bateria e atordoa os inimigos no cone de luz |
+| F | liga/desliga a lanterna (fonte de luz 1) |
+| L | liga/desliga as luminárias do teto (fonte de luz 2) |
+| C ou 1 / 2 | Câmera 1 (1ª pessoa) ou Câmera 2 (externa, atrás do jogador) |
+| R | reinicia a partida |
+| V | câmera livre (pausa o jogo) |
+| T / U / G | texturas, grade de teste UV e mapa UV (Entrega 4) |
+| M / H / P | som, eixos e grade, captura de tela |
+| Esc | pausa e abre o menu |
+
+---|---|
 | C ou 1 / 2 | alterna Câmera 1 (1ª pessoa) e Câmera 2 (externa) |
 | V | câmera livre: arrastar gira, scroll aproxima |
 | F | liga/desliga a fonte de luz 1 (lanterna) |
@@ -64,8 +79,12 @@ ou use a extensão **Live Server** do VS Code (botão direito no `index.html` �
 JOGAR.html                  versão em arquivo único (GERADA pelo npm run build, não edite à mão)
 index.html                  página, HUD, menu, CSS e importmap
 src/main.js                 ponto de entrada: renderizador, luzes, personagens, modos de câmera, HUD, loop
-src/player.js               câmera em 1ª pessoa, WASD, corrida e colisão
-src/chaser.js               IA de perseguição (busca em largura na grade do mapa)
+src/player.js               câmera em 1ª pessoa, WASD, corrida com fôlego, pulo e colisão
+src/chaser.js               IA de perseguição (busca em largura na grade do mapa) e atordoamento
+src/game/game.js            REGRAS DO JOGO: coleta, bateria, flash, vidas, pontuação, vitória e derrota
+src/game/hud.js             HUD: pontos, garrafas, vidas, tempo, barras, avisos e telas finais
+src/game/objects.js         pilha e porta de saída
+src/game/sfx.js             efeitos sonoros (Web Audio)
 src/audio.js                zumbido ambiente (Web Audio, sem arquivos de som)
 src/world/map.js            PLANTA DO NÍVEL (matriz de caracteres, 1 célula = 3 m)
 src/world/backrooms.js      monta chão, teto, paredes, luminárias, luzes e obstáculos a partir da planta
@@ -96,7 +115,9 @@ O nível inteiro sai de `MAP` em `src/world/map.js`. Cada caractere é uma célu
 | `P` | início do jogador |
 | `D` | onde o Cachorro nasce |
 | `B` | Espreitador (inimigo final) |
-| `I` | item (água de amêndoa) |
+| `I` | garrafa de água de amêndoa (5 no mapa; precisa pegar todas) |
+| `b` | pilha (recarrega a lanterna) |
+| `E` | porta de saída (parede leste da célula) |
 | `C` | pilar |
 | `o` | cadeira de escritório |
 | `x` | pilha de caixas |
@@ -106,16 +127,17 @@ Para mudar o labirinto, basta editar as linhas (todas precisam ter o mesmo taman
 
 ### Personagens
 - **Cachorro (inimigo perseguidor):** modelo `.glb` do Blender, sem esqueleto. O galope, as orelhas e a língua são animados em `dog.js` (função `update`).
-- **Espreitador (inimigo final):** humanoide montado em código com ~120 malhas em hierarquia (`stalker.js`). Por enquanto fica parado no salão do canto do mapa e só vira a cabeça para o jogador.
+- **Espreitador (inimigo final):** humanoide montado em código com ~120 malhas em hierarquia (`stalker.js`). Fica parado no salão sudeste até o jogador chegar a 4,5 m ou pegar a última garrafa; aí persegue andando (ciclo de passos nas pernas e braços estendidos).
 
 ### Perseguição
-`src/chaser.js`: o Cachorro dorme até o jogador chegar a menos de `wakeDistance` (14 m). Depois recalcula o caminho a cada 0,25 s com BFS na grade do mapa e anda até o jogador. Os parâmetros ficam em `src/main.js`:
+`src/chaser.js`: cada inimigo dorme até o jogador chegar a menos de `wakeDistance`. Depois recalcula o caminho a cada 0,25 s com BFS na grade do mapa e anda até o jogador. Os parâmetros ficam em `src/game/game.js`:
 
 ```js
-const chaser = new Chaser(dog, { speed: 2.3, wakeDistance: 14, catchDistance: 1.1 });
+const dogChaser = new Chaser(dog, { speed: 2.3, wakeDistance: 14, catchDistance: 1.1 });
+const stalkerChaser = new Chaser(stalker, { speed: 1.75, wakeDistance: 4.5, catchDistance: 1.3 });
 ```
 
-Quando ele alcança o jogador, a função `caught()` (em `main.js`) mostra a tela vermelha e volta os dois ao início. É aí que entra um game over de verdade.
+`chaser.stun(segundos)` deixa o inimigo parado (o flash usa 4 s no Cachorro e 3 s no Espreitador). Quando um inimigo alcança o jogador, ele perde uma vida e volta ao início.
 
 O jogador anda a 2,6 m/s e corre a 4,6 m/s (`walkSpeed` e `runSpeed` em `src/player.js`).
 
@@ -135,7 +157,9 @@ O jogador anda a 2,6 m/s e corre a 4,6 m/s (`walkSpeed` e `runSpeed` em `src/pla
 
 **Fazer outro inimigo perseguir:** `new Chaser(objeto, { speed, wakeDistance, catchDistance })` e chame `chaser.update(dt, camera.position)` dentro de `frame()`; ele retorna `true` quando pega o jogador.
 
-**Coletar itens:** o item já existe (`level.item` no `main.js`, célula `I` do mapa). Falta checar a distância até o jogador no `frame()`, esconder o item, somar num contador e mostrar no HUD (`index.html`).
+**Mudar a pontuação ou as regras:** a tabela `PONTOS` e as constantes (vidas, bateria, alcance do flash) ficam no topo de `src/game/game.js`. O menu lê a tabela de lá.
+
+**Pôr mais itens:** escreva `I` (garrafa) ou `b` (pilha) em células livres da planta. O total de garrafas exigido para abrir a porta é contado sozinho.
 
 ---
 
@@ -143,13 +167,31 @@ O jogador anda a 2,6 m/s e corre a 4,6 m/s (`walkSpeed` e `runSpeed` em `src/pla
 
 Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta é a lista do que o projeto ainda não tem:
 
-- [ ] Coleta de itens, inventário no HUD e condição de vitória (sair do nível)
-- [ ] Telas de início, game over e vitória (hoje, ser pego só reinicia a posição)
-- [ ] Comportamento do Espreitador na batalha final e animação de ataque
+- [x] Coleta de itens, inventário no HUD e condição de vitória (sair do nível) — Entrega 5
+- [x] Telas de início, game over e vitória — Entrega 5
+- [x] Comportamento do Espreitador na fase final (persegue depois da última garrafa) — Entrega 5
 - [ ] Esqueleto (rig) e animação de corrida no Cachorro, no lugar do galope feito por código
 - [ ] Sons posicionais 3D: latidos, passos e respiração
 - [ ] Mais salas e variedade no nível (por exemplo, geração procedural da planta)
 - [ ] Otimização: unir as geometrias estáticas do Espreitador para reduzir as chamadas de desenho
+
+---
+
+## Entrega 5: jogabilidade, interação e pontuação
+
+**Objetivo:** pegar as 5 garrafas de Água de Amêndoa e sair pela porta de SAÍDA no salão sudeste. A porta só destranca com as 5 garrafas e, quando a última é coletada, o Espreitador acorda e as luzes piscam.
+
+| Parte do enunciado | Como está no jogo |
+|---|---|
+| Movimentação e controles | WASD + mouse, corrida com fôlego, pulo com gravidade, câmera em 1ª pessoa ou externa |
+| Ações | pegar itens e abrir a porta (E), flash que atordoa (Q / botão direito), ligar a lanterna (F), pular (Espaço) |
+| Colisão e proximidade | círculo × caixas no plano XZ (paredes, pilares, caixas; obstáculos baixos com altura, para pular); distância para coletar (1,6 m) e para ser pego; cone de luz + raio contra paredes para o flash |
+| Regras e consequências | bateria gasta 1%/s e 20% por flash; pilha recarrega 45%; inimigo encosta → perde vida e volta ao início (2,5 s de invulnerabilidade); 3 vidas |
+| Pontuação | garrafa +100, pilha +25, atordoar Cachorro +50 e Espreitador +75, perder vida −150; ao sair: +500, +200 por vida, +2 por segundo abaixo de 5 min |
+| Vitória e derrota | sair pela porta com as 5 garrafas / perder as 3 vidas; tela final com a conta dos pontos |
+| Reiniciar | tecla R ou botão "Jogar de novo" |
+
+Código novo: `src/game/` (regras, HUD, objetos e sons). Também mudaram `src/player.js` (fôlego e pulo), `src/chaser.js` (atordoar), `src/world/map.js` (garrafas, pilhas e porta), `src/world/backrooms.js` e as animações de caminhada do Espreitador e de atordoado dos dois inimigos. Vídeo da entrega: [`docs/entrega5/`](docs/entrega5/).
 
 ---
 

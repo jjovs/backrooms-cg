@@ -1,5 +1,7 @@
 // Monta o nível "Backrooms" a partir da planta em map.js:
-// chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos (versão estática para Entrega 3).
+// chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos.
+// Entrega 5: 5 garrafas (I), pilhas (b) e a porta de saída (E) vêm da planta; obstáculos baixos
+// (cadeira tombada e placa) têm altura `h` na colisão, então o jogador pode pular por cima deles.
 import * as THREE from 'three';
 import { CELL, WALL_H, COLS, ROWS, cellCenter, forEachCell } from './map.js';
 import { wallpaperTexture, carpetTexture, ceilingTexture, texture, rng } from './textures.js';
@@ -16,10 +18,11 @@ export function buildWorld(scene) {
   const props = [];
   const r = rng(5);
 
-  const addBox = (minX, maxX, minZ, maxZ) => colliders.push({ minX, maxX, minZ, maxZ });
-  const addFromObject = (obj, pad = 0) => {
+  // h = altura do obstáculo (Infinity = não dá para pular por cima)
+  const addBox = (minX, maxX, minZ, maxZ, h = Infinity) => colliders.push({ minX, maxX, minZ, maxZ, h });
+  const addFromObject = (obj, pad = 0, h = Infinity) => {
     const b = new THREE.Box3().setFromObject(obj);
-    addBox(b.min.x - pad, b.max.x + pad, b.min.z - pad, b.max.z + pad);
+    addBox(b.min.x - pad, b.max.x + pad, b.min.z - pad, b.max.z + pad, h);
   };
 
   const W = COLS * CELL, D = ROWS * CELL;
@@ -139,7 +142,7 @@ export function buildWorld(scene) {
 
   for (const { ch, col, row } of openCells) {
     const c = cellCenter(col, row);
-    let obj = null;
+    let obj = null, h = Infinity;
     if (ch === 'C') {
       obj = new THREE.Mesh(pillarGeo, pillarMat);
       obj.name = 'Pilar';
@@ -150,7 +153,9 @@ export function buildWorld(scene) {
       obj.add(board);
       occluders.push(obj);
     } else if (ch === 'o') {
-      obj = createOfficeChair({ fallen: chairCount++ === 0 });
+      const fallen = chairCount++ === 0;
+      obj = createOfficeChair({ fallen });
+      if (fallen) h = 0.55;                       // tombada: baixa o bastante para pular
       obj.position.set(c.x + (r() - 0.5) * 1.2, 0, c.z + (r() - 0.5) * 1.2);
       obj.rotation.y = r() * Math.PI * 2;
     } else if (ch === 'x') {
@@ -159,28 +164,39 @@ export function buildWorld(scene) {
       obj.rotation.y = r() * Math.PI;
     } else if (ch === 'w') {
       obj = createWetSign();
+      h = 0.62;
       obj.position.set(c.x - 0.5, 0, c.z + 0.4);
       obj.rotation.y = r() * Math.PI;
     }
     if (obj) {
       world.add(obj);
       obj.updateMatrixWorld(true);
-      addFromObject(obj, ch === 'w' ? 0.05 : 0);
+      addFromObject(obj, ch === 'w' ? 0.05 : 0, h);
       props.push(obj);
     }
   }
 
-  // ---------- item coletável (estático) ----------
-  const item = createAlmondWater();
-  forEachCell((ch, col, row) => { if (ch === 'I') item.position.copy(cellCenter(col, row)); });
-  world.add(item);
+  // ---------- itens coletáveis: uma garrafa de água de amêndoa em cada célula 'I' ----------
+  const items = [];
+  forEachCell((ch, col, row) => {
+    if (ch !== 'I') return;
+    const it = createAlmondWater();
+    it.position.copy(cellCenter(col, row));
+    it.userData.cell = { col, row };
+    world.add(it);
+    items.push(it);
+  });
+  const item = items[0];                          // a primeira garrafa é a usada no painel UV
 
-  // posições especiais da planta
-  const markers = {};
-  forEachCell((ch, col, row) => { if ('PDB'.includes(ch)) markers[ch] = cellCenter(col, row); });
+  // posições especiais da planta (P, D, B, E) e listas de células (b = pilhas)
+  const markers = {}, cells = { b: [], E: [] };
+  forEachCell((ch, col, row) => {
+    if ('PDBE'.includes(ch)) markers[ch] = cellCenter(col, row);
+    if (cells[ch]) cells[ch].push({ col, row, pos: cellCenter(col, row) });
+  });
 
   return {
-    world, colliders, occluders, props, item, markers,
+    world, colliders, occluders, props, item, items, markers, cells, addBox,
     setLights,
     get lightsOn() { return lightsOn; },
     size: { W, D },

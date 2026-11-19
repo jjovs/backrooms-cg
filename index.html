@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Backrooms — Entrega 4 (Texturas e Materiais)</title>
+  <title>Backrooms — Entrega 5 (Jogabilidade, interação e pontuação)</title>
   <style>
     :root { --ink: #f1e7c4; --dim: #b9ad86; --accent: #ffd34d; }
     * { box-sizing: border-box; }
@@ -41,6 +41,72 @@
     #help { position: fixed; left: 12px; bottom: 10px; font-size: 12px; color: var(--dim); text-shadow: 0 1px 2px #000; }
     body[data-mode="menu"] #help { display: none; }
 
+
+    /* Entrega 5: HUD do jogo */
+    #stats { left: auto; right: 14px; top: 30px; font-size: 11px; }
+    #hud { position: fixed; left: 14px; top: 12px; width: 300px; padding: 10px 12px; background: rgba(14,12,6,.62);
+      border: 1px solid rgba(92,81,41,.8); text-shadow: 0 1px 2px #000; }
+    body[data-mode="menu"] #hud, body[data-mode="inspect"] #hud { opacity: .35; }
+    #hud .lbl { font-size: 11px; color: var(--dim); letter-spacing: .14em; }
+    #score { font-size: 38px; font-weight: bold; color: var(--accent); line-height: 1.05; }
+    #score { transform-origin: left center; }
+    #score.bump { animation: bump .45s ease-out; }
+    @keyframes bump { 0% { transform: scale(1.25); color: #fff; } 100% { transform: scale(1); } }
+    #hud-row { display: flex; justify-content: space-between; margin: 6px 0 8px; font-size: 13px; }
+    #hud-row b { color: var(--ink); }
+    #h-vidas { color: #ff5a4a; letter-spacing: 2px; }
+    #h-vidas s { color: #4a3a30; text-decoration: none; }
+    .bar { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); margin-top: 4px; }
+    .bar div { height: 9px; border: 1px solid #5c5129; background: rgba(0,0,0,.5); }
+    .bar i { display: block; height: 100%; background: #ffd34d; transition: width .1s linear; }
+    #b-folego { background: #7fc8ff; }
+    .bar i.low { background: #ff5a4a !important; animation: pisca .5s steps(2) infinite; }
+    @keyframes pisca { 50% { opacity: .35; } }
+    #objetivo { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); font-size: 13px; padding: 6px 12px;
+      background: rgba(14,12,6,.62); border: 1px solid rgba(92,81,41,.8); white-space: nowrap; }
+    #objetivo.done { color: #7dff9a; border-color: #2f6b3a; }
+    body[data-mode="menu"] #objetivo { display: none; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
+      background: rgba(241,231,196,.7); box-shadow: 0 0 4px #000; }
+    body:not([data-mode="play"]) #crosshair { display: none; }
+    #prompt { position: fixed; left: 50%; top: calc(50% + 34px); transform: translateX(-50%); display: none; font-size: 15px;
+      padding: 6px 12px; background: rgba(14,12,6,.75); border: 1px solid #5c5129; white-space: nowrap; }
+    #prompt .warn { color: #ff8a6a; }
+    body:not([data-mode="play"]) #prompt { display: none !important; }
+    #toast { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); padding: 8px 16px; font-size: 16px;
+      background: rgba(14,12,6,.82); border: 1px solid #5c5129; opacity: 0; transition: opacity .25s; white-space: nowrap; }
+    #toast.show { opacity: 1; }
+    #toast.warn { color: #ffb36a; } #toast.danger { color: #ff6a5a; border-color: #7a2a20; }
+    #popups { position: fixed; left: 50%; top: 38%; transform: translateX(-50%); pointer-events: none; }
+    .popup { position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 22px; font-weight: bold;
+      color: var(--accent); text-shadow: 0 2px 6px #000; animation: sobe 1.6s ease-out forwards; }
+    .popup.neg { color: #ff5a4a; }
+    @keyframes sobe { 0% { opacity: 0; transform: translate(-50%, 10px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70px); } }
+    #flashfx { position: fixed; inset: 0; pointer-events: none; background: #fffbe8; opacity: 0; }
+    #flashfx.on { animation: flashfx .45s ease-out; }
+    @keyframes flashfx { 0% { opacity: .75; } 100% { opacity: 0; } }
+    #dread { position: fixed; inset: 0; pointer-events: none; opacity: var(--dread, 0);
+      background: radial-gradient(ellipse at center, transparent 35%, rgba(150,0,0,.6) 100%); }
+    #caught { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0;
+      background: rgba(120,0,0,.75); color: #fff; font-size: clamp(28px, 6vw, 56px); letter-spacing: .12em; text-align: center; }
+    #caught small { display: block; font-size: 16px; letter-spacing: .05em; color: #ffd0c8; margin-top: 6px; }
+    #caught.show { animation: caught 1.8s ease-out; }
+    @keyframes caught { 0% { opacity: 1; } 60% { opacity: .85; } 100% { opacity: 0; } }
+    #end { position: fixed; inset: 0; display: none; place-items: center; background: rgba(8,6,2,.78); }
+    #end.show { display: grid; }
+    #end[data-result="vitoria"] h1 { color: #7dff9a; text-shadow: 0 0 22px rgba(125,255,154,.4); }
+    #end[data-result="derrota"] h1 { color: #ff5a4a; text-shadow: 0 0 22px rgba(255,90,74,.4); }
+    #end table { width: 100%; border-collapse: collapse; margin: 6px 0 20px; font-size: 14px; }
+    #end th { text-align: left; font-weight: normal; color: var(--dim); padding: 4px 0; }
+    #end td { text-align: right; padding: 4px 0; }
+    #end tr.total th, #end tr.total td { border-top: 1px solid #5c5129; padding-top: 10px; color: var(--accent); font-size: 20px; font-weight: bold; }
+    .pontos { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 4px 12px; font-size: 13px; color: var(--dim); margin: 0 0 18px; }
+    .pontos b { color: var(--accent); }
+    .card h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .14em; color: var(--ink); }
+    .card .obj { margin: 0 0 16px; font-size: 14px; line-height: 1.45; }
+    #menu .card { max-height: calc(100vh - 32px); overflow: auto; width: min(640px, calc(100vw - 32px)); }
+    @media (max-width: 640px) { #hud { width: auto; right: 14px; } #objetivo { display: none; } .pontos { grid-template-columns: 1fr auto; } }
+
     /* Entrega 4: painel das coordenadas UV (tecla G) */
     #uv-panel { position: fixed; right: 14px; top: 40px; width: 392px; padding: 14px 16px; display: none;
       background: rgba(14,12,6,.9); border: 1px solid #5c5129; font-size: 12px; }
@@ -62,33 +128,70 @@
 <body data-mode="menu">
   <div id="app"></div>
   <div id="fx"></div>
+  <div id="dread"></div>
   <div id="grain"></div>
+  <div id="flashfx"></div>
+  <div id="crosshair"></div>
+
+  <!-- HUD do jogo (Entrega 5) -->
+  <div id="hud">
+    <div class="lbl">PONTOS</div>
+    <div id="score">0</div>
+    <div id="hud-row"><span>Garrafas <b id="h-garrafas">0/5</b></span><span id="h-vidas">♥♥♥</span><span>⏱ <b id="h-tempo">0:00</b></span></div>
+    <div class="bar"><span>Lanterna</span><div><i id="b-bateria"></i></div></div>
+    <div class="bar"><span>Fôlego</span><div><i id="b-folego"></i></div></div>
+  </div>
+  <div id="objetivo"></div>
+  <div id="prompt"></div>
+  <div id="toast"></div>
+  <div id="popups"></div>
+  <div id="caught"><div>VOCÊ FOI PEGO<small><b></b></small></div></div>
+
   <div id="stats">carregando…</div>
   <div id="rec">REC · CAM 01</div>
   <div id="help">
-    <span><kbd>C</kbd> ou <kbd>1</kbd>/<kbd>2</kbd> alternar câmera (1ª Pessoa ↔ Câmera Externa) · <kbd>F</kbd> Fonte de Luz 1 (lanterna) · <kbd>L</kbd> Fonte de Luz 2 (luzes do teto) · <kbd>V</kbd> girar com mouse · <kbd>T</kbd> texturas · <kbd>U</kbd> grade UV · <kbd>G</kbd> mapa UV · <kbd>H</kbd> eixos/grade · <kbd>P</kbd> print · <kbd>Esc</kbd> menu</span>
+    <span><kbd>WASD</kbd> andar · <kbd>Shift</kbd> correr · <kbd>Espaço</kbd> pular · <kbd>E</kbd> pegar/abrir · <kbd>Q</kbd> ou botão direito: flash · <kbd>F</kbd> lanterna · <kbd>C</kbd> câmera · <kbd>R</kbd> reiniciar · <kbd>Esc</kbd> pausa</span>
   </div>
 
   <div id="menu">
     <div class="card">
       <h1>BACKROOMS</h1>
-      <p class="sub">Computação Gráfica · Entrega 4 — Texturas e Materiais (com as câmeras e luzes da Entrega 3)</p>
+      <p class="sub">Computação Gráfica · Entrega 5 — Jogabilidade, interação e pontuação</p>
+      <p class="obj">Você caiu nos Backrooms. Encontre as <strong>5 garrafas de Água de Amêndoa</strong> espalhadas pelo labirinto
+        e fuja pela <strong>porta de SAÍDA</strong> no salão sudeste. O <strong>Cachorro</strong> acorda quando você chega perto e o
+        <strong>Espreitador</strong> desperta quando você pega a última garrafa. Se um deles te alcançar, você perde uma das <strong>3 vidas</strong>.
+        A lanterna gasta bateria: pegue <strong>pilhas</strong> para recarregar e use o <strong>flash</strong> para atordoar os inimigos.</p>
       <div class="btns">
-        <button id="play-btn">Visão 1ª Pessoa (Tecla 1)</button>
-        <button id="inspect-btn" class="ghost">Visão Câmera Externa (Tecla 2)</button>
+        <button id="play-btn">Jogar</button>
+        <button id="restart-btn" class="ghost">Reiniciar partida (R)</button>
       </div>
+      <h3>PONTUAÇÃO</h3>
+      <div class="pontos" id="pontos-tabela"></div>
+      <h3>CONTROLES</h3>
       <div class="keys">
-        <span><kbd>C</kbd> / <kbd>1</kbd> <kbd>2</kbd></span><span>alterna entre <strong>Câmera 1 (1ª Pessoa)</strong> e <strong>Câmera 2 (Visão Externa)</strong></span>
-        <span><kbd>F</kbd></span><span>liga/desliga <strong>Fonte de Luz 1 (Lanterna do personagem)</strong></span>
-        <span><kbd>L</kbd></span><span>liga/desliga <strong>Fonte de Luz 2 (Luminárias do teto)</strong></span>
-        <span><kbd>V</kbd></span><span>câmera orbital livre (arrastar mouse para girar e scroll para zoom)</span>
-        <span><kbd>T</kbd></span><span>liga/desliga as <strong>texturas</strong> (compara com e sem textura sob as mesmas luzes)</span>
-        <span><kbd>U</kbd></span><span>troca as texturas pela <strong>grade de teste UV</strong> (mostra como as coordenadas UV caem em cada superfície)</span>
-        <span><kbd>G</kbd></span><span>painel com o <strong>mapa UV</strong> de cada modelo (aperte de novo para o próximo)</span>
-        <span><kbd>H</kbd></span><span>mostra/oculta eixos locais, grade e caixas delimitadoras</span>
-        <span><kbd>P</kbd></span><span>salva captura de tela (.png)</span>
-        <span><kbd>Esc</kbd></span><span>abre/fecha este menu de comandos</span>
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + mouse</span><span>andar e olhar</span>
+        <span><kbd>Shift</kbd></span><span>correr (gasta fôlego; ao zerar, só volta a correr depois de recuperar)</span>
+        <span><kbd>Espaço</kbd></span><span>pular (dá para pular a cadeira tombada e a placa de piso molhado)</span>
+        <span><kbd>E</kbd></span><span>pegar garrafa ou pilha / abrir a porta de saída</span>
+        <span><kbd>Q</kbd> / botão direito</span><span>flash da lanterna: gasta 20% da bateria e atordoa os inimigos no cone de luz</span>
+        <span><kbd>F</kbd></span><span>liga/desliga a lanterna (Fonte de Luz 1)</span>
+        <span><kbd>L</kbd></span><span>liga/desliga as luzes do teto (Fonte de Luz 2)</span>
+        <span><kbd>C</kbd> / <kbd>1</kbd> <kbd>2</kbd></span><span>Câmera 1 (1ª pessoa) ↔ Câmera 2 (externa, atrás do jogador)</span>
+        <span><kbd>R</kbd></span><span>reinicia a partida</span>
+        <span><kbd>V</kbd></span><span>câmera livre (pausa o jogo)</span>
+        <span><kbd>T</kbd> <kbd>U</kbd> <kbd>G</kbd></span><span>texturas, grade UV e mapa UV (Entrega 4)</span>
+        <span><kbd>M</kbd> · <kbd>H</kbd> · <kbd>P</kbd></span><span>som · eixos/grade · captura de tela</span>
+        <span><kbd>Esc</kbd></span><span>pausa e abre este menu</span>
       </div>
+    </div>
+  </div>
+
+  <div id="end">
+    <div class="card">
+      <h1 id="end-title">VOCÊ ESCAPOU</h1>
+      <p class="sub" id="end-sub"></p>
+      <table id="end-table"></table>
+      <div class="btns"><button id="again-btn">Jogar de novo (R)</button></div>
     </div>
   </div>
 

@@ -57,7 +57,8 @@ export async function createDog(src) {
 
   let gait = 0;
   // speed: velocidade atual em m/s (0 = parado)
-  root.userData.update = (t, dt, _target, speed = 0) => {
+  // Entrega 5: stunned = atordoado pelo flash (cabeça baixa e tremendo)
+  root.userData.update = (t, dt, _target, speed = 0, stunned = false) => {
     const run = THREE.MathUtils.clamp(speed / 2.5, 0, 1);
     gait += dt * (2 + speed * 3.2);
     const b = Math.sin(t * 2.2);                                        // respiração (ofegante)
@@ -66,6 +67,7 @@ export async function createDog(src) {
     rig.rotation.x = Math.sin(gait * 2) * 0.06 * run;                    // inclina para frente/trás
     rig.rotation.z = Math.sin(gait) * 0.035 * run + Math.sin(t * 0.7) * 0.01;
     if (body) body.scale.set(1 + b * 0.012, 1 + b * 0.008, 1);
+    if (stunned) { rig.rotation.z += Math.sin(t * 38) * 0.05; rig.rotation.x = 0.12; rig.position.y = -0.04; }
 
     ears.forEach((ear, i) => {
       const flap = Math.sin(gait * 2 + i) * 0.25 * run + Math.sin(t * 1.3 + i * 2) * 0.05;
