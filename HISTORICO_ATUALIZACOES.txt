@@ -16,10 +16,11 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
     gerado a partir da planta em `src/world/map.js` e `src/world/backrooms.js`.
   - Texturas em arquivos PNG (`assets/textures/`), ver item [C].
   - Objetos de cenário (`src/world/props.js`): cadeiras de escritório, caixas,
-    placa de piso molhado e garrafa de Água de Amêndoa (`LatheGeometry`).
+    placa de piso molhado e sorvete de pistache (cone + esferas, Entrega 5).
   - Entrega 5: a cena estática das Entregas 3 e 4 virou o jogo completo
-    (ver item [D]). O Cachorro nasce na célula D, o Espreitador na célula B e
-    o jogador na célula P da planta; são 5 garrafas (I), 3 pilhas (b) e a
+    (ver item [D]). O Cachorro nasce na célula D e o jogador na célula P; o
+    Espreitador (chefe final) só surge no 4º sorvete. São 5 sorvetes de
+    pistache (I), 3 pilhas (b) e a
     porta de saída (E).
 
 [B] CÂMERAS, PROJEÇÃO PERSPECTIVA E ILUMINAÇÃO (src/main.js)
@@ -64,18 +65,18 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
   - `tools/build.mjs` embute o .glb e as 13 imagens (base64) no `JOGAR.html`.
 
 [D] JOGABILIDADE, INTERAÇÃO E PONTUAÇÃO (Entrega 5, `src/game/`)
-  - Objetivo: pegar as 5 garrafas de Água de Amêndoa e sair pela porta de
-    SAÍDA (salão sudeste). Com 5 garrafas a porta destranca e o Espreitador
-    acorda (luzes piscam).
+  - Objetivo: pegar os 5 sorvetes de pistache e sair pela porta de SAÍDA
+    (salão sudeste). No 4º sorvete o chefe final (Espreitador) sai do chão
+    e caça o jogador; com os 5 a porta destranca.
   - Controles: WASD + mouse, Shift corre (fôlego), Espaço pula, E pega/abre,
     Q ou botão direito = flash, F lanterna, C câmera, R reinicia, Esc pausa.
   - Regras (`src/game/game.js`): 3 vidas; inimigo encosta = perde vida e
     volta ao início; lanterna gasta 1%/s, flash gasta 20% e atordoa os
     inimigos no cone de luz (4 s Cachorro, 3 s Espreitador); pilha recarrega
     45%.
-  - Pontos: garrafa +100, pilha +25, atordoar +50/+75, perder vida -150;
+  - Pontos: sorvete +100, pilha +25, atordoar +50/+75, perder vida -150;
     na saída +500, +200 por vida e +2 por segundo abaixo de 5 min.
-  - HUD (`src/game/hud.js` + `index.html`): pontos, garrafas, vidas, tempo,
+  - HUD (`src/game/hud.js` + `index.html`): pontos, sorvetes, vidas, tempo,
     barras de bateria e fôlego, aviso de interação, mensagens, telas de
     vitória e de derrota com a conta dos pontos.
 
@@ -150,13 +151,32 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
   O que foi incluído / modificado:
     - O jogo voltou a ser jogável: andar, correr com fôlego, pular, pegar
       itens, flash da lanterna, inimigos perseguindo, vidas e pontuação.
-    - Planta com 5 garrafas, 3 pilhas e a porta de saída; a cadeira tombada
+    - Planta com 5 itens, 3 pilhas e a porta de saída; a cadeira tombada
       e a placa de piso molhado têm altura e dá para pular por cima.
     - Espreitador anda (ciclo de passos) quando persegue; Cachorro e
       Espreitador tremem quando atordoados.
     - Câmera 2 agora segue o jogador (3ª pessoa) em vez de ficar parada.
     - Menu com objetivo, tabela de pontos e controles; telas de vitória e
       derrota; tecla R reinicia.
+
+[ENTREGA 5 — AJUSTES: CHEFE FINAL, SORVETES E 60 FPS] — (19/11/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `assets/textures/sorvete_pistache.png`,
+  `assets/textures/casquinha.png`
+  Arquivos removidos: `assets/textures/rotulo_agua.png`
+  Arquivos modificados: `src/game/game.js`, `src/game/hud.js`, `src/main.js`,
+  `src/chaser.js`, `src/world/props.js`, `src/world/backrooms.js`,
+  `src/world/map.js`, `src/world/textures.js`, `src/textures/texture_assets.js`,
+  `tools/gerar_texturas.py`, `index.html`, `JOGAR.html`, docs
+  O que foi incluído / modificado:
+    - O Espreitador virou o chefe final: fica escondido e surge do chão
+      quando o jogador pega o 4º item, num corredor à vista, e caça o jogador.
+    - As garrafas de Água de Amêndoa viraram sorvetes de pistache (modelo e
+      2 texturas novas); o último sorvete ficou perto da saída.
+    - Desempenho: 5 luzes do teto reaproveitadas no lugar de 11, resolução
+      dinâmica, lanterna sem recompilar shaders, paredes fora do mapa de
+      sombra e HUD que só atualiza o que muda.
+    - A pontuação não fica mais negativa.
 
 --------------------------------------------------------------------------------
 3. COMO TESTAR (BRANCH entrega-5-jogabilidade)
@@ -165,7 +185,7 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
 2. Clique em Jogar (o mouse fica preso; Esc pausa).
 3. Atalhos:
    - [W][A][S][D] + mouse : andar e olhar · [Shift] correr · [Espaço] pular
-   - [E]              : Pegar garrafa/pilha ou abrir a porta de saída
+   - [E]              : Pegar sorvete/pilha ou abrir a porta de saída
    - [Q] / botão dir. : Flash da lanterna (atordoa inimigos)
    - [R]              : Reiniciar a partida
    - [C] ou [1] / [2] : Alternar entre Câmera 1 (1ª Pessoa) e Câmera 2 (Externa)

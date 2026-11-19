@@ -1,10 +1,10 @@
 // Planta do nível. Cada caractere = uma célula de CELL x CELL metros.
 //  #  parede            .  chão livre        P  início do jogador
-//  D  Cachorro (nasce)   B  Espreitador       I  item (água de amêndoa)
+//  D  Cachorro (nasce)   B  Espreitador (chefe final: aparece no 4º sorvete)   I  sorvete de pistache
 //  C  pilar              o  cadeira de escritório
 //  x  pilha de caixas    w  placa "piso molhado"
 //  b  pilha (recarrega a lanterna)            E  porta de saída (Entrega 5)
-//  I  agora aparece 5 vezes: são as 5 garrafas que o jogador precisa coletar
+//  I  aparece 5 vezes: são os 5 sorvetes que o jogador precisa coletar
 import * as THREE from 'three';
 
 export const CELL = 3;        // metros por célula
@@ -24,8 +24,8 @@ export const MAP = [
   '#.#.C..C#.C..C.#',
   '#.x..I..#......#',
   '###.#.###...B..#',
-  '#...#....b.C..C#',
-  '#I..#.w.......E#',
+  '#...#....I.C..C#',
+  '#b..#.w.......E#',
   '################',
 ];
 

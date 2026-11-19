@@ -19,6 +19,24 @@ const center = (col, row) => new THREE.Vector3(
 const free = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && !BLOCKED.has(MAP[r][c]);
 
 // caminho em células, da origem (exclusive) ao destino (inclusive)
+// distância em passos (células) de `from` até todas as células livres alcançáveis
+export function distanciasBFS(from) {
+  const out = new Map();
+  const seen = new Set([from.row * COLS + from.col]);
+  const queue = [[from.col, from.row, 0]];
+  while (queue.length) {
+    const [c, r, d] = queue.shift();
+    out.set({ col: c, row: r }, d);
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr, k = nr * COLS + nc;
+      if (!free(nc, nr) || seen.has(k)) continue;
+      seen.add(k);
+      queue.push([nc, nr, d + 1]);
+    }
+  }
+  return out;
+}
+
 export function bfs(from, to) {
   const key = (c, r) => r * COLS + c;
   const prev = new Map([[key(from.col, from.row), -1]]);

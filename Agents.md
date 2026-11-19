@@ -101,8 +101,8 @@ O nível inteiro é gerado a partir da matriz `MAP` (16 colunas × 16 linhas, ca
 * `.`: Corredor livre.
 * `P`: Spawn inicial do jogador.
 * `D`: Posição inicial do **Cachorro** (inimigo perseguidor).
-* `B`: Posição do **Espreitador** (inimigo final no salão sudeste).
-* `I`: Posição do item coletável (**Água de Amêndoa**).
+* `B`: Posição reserva do **Espreitador** (chefe final; na Entrega 5 ele surge perto do jogador no 4º sorvete).
+* `I`: Sorvete de pistache (item coletável, 5 no mapa — Entrega 5).
 * `C`: Pilar estrutural (com colisão e oclusão de câmera).
 * `o`, `x`, `w`: Objetos de cenário (cadeira de escritório em pé/tombada, pilha de caixas, placa de "piso molhado").
 
@@ -148,10 +148,11 @@ O projeto opera com três modos de visualização:
 ---
 
 ### 4.6. Regras do Jogo (Entrega 5 — `src/game/`)
-* **`game.js`** concentra as regras: lista de coletáveis (garrafas `I` e pilhas `b` da planta), porta de saída (célula `E`), os dois `Chaser` (Cachorro e Espreitador), vidas, bateria, flash, pontuação (`PONTOS`), vitória e derrota. `createGame(...)` devolve `{ state, reset, interact, flash, toggleFlashlight, update }`.
+* **`game.js`** concentra as regras: lista de coletáveis (sorvetes `I` e pilhas `b` da planta), chefe final (`surgirChefe`, `SORVETES_CHEFE = 4`), porta de saída (célula `E`), os dois `Chaser` (Cachorro e Espreitador), vidas, bateria, flash, pontuação (`PONTOS`), vitória e derrota. `createGame(...)` devolve `{ state, reset, interact, flash, toggleFlashlight, update }`.
 * **`hud.js`** só mexe no DOM (pontos, barras, avisos, telas finais); **`objects.js`** cria a pilha e a porta; **`sfx.js`** gera os sons com Web Audio.
 * `Player` (`src/player.js`) tem fôlego (`stamina`), pulo (`jump()`, gravidade 12 m/s²) e ignora colisores com altura `h` menor que a altura dos pés.
 * `window.app.step(dt, render)` avança o jogo com passo fixo (usado para gravar o vídeo quadro a quadro).
+* **Desempenho (meta 60 FPS):** não adicione `PointLight`s fixas (use o pool de `backrooms.js`); não mude `visible` de luzes nem `castShadow` durante o jogo (recompila shaders) — mude a intensidade; a resolução dinâmica fica em `ajustarResolucao()` no `main.js`.
 
 ## 5. Mapeamento Atual de Teclas (branch `entrega-5-jogabilidade`)
 

@@ -1,11 +1,11 @@
 // Monta o nível "Backrooms" a partir da planta em map.js:
 // chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos.
-// Entrega 5: 5 garrafas (I), pilhas (b) e a porta de saída (E) vêm da planta; obstáculos baixos
+// Entrega 5: 5 sorvetes de pistache (I), pilhas (b) e a porta de saída (E) vêm da planta; obstáculos baixos
 // (cadeira tombada e placa) têm altura `h` na colisão, então o jogador pode pular por cima deles.
 import * as THREE from 'three';
 import { CELL, WALL_H, COLS, ROWS, cellCenter, forEachCell } from './map.js';
 import { wallpaperTexture, carpetTexture, ceilingTexture, texture, rng } from './textures.js';
-import { createOfficeChair, createBoxStack, createWetSign, createAlmondWater } from './props.js';
+import { createOfficeChair, createBoxStack, createWetSign, createPistachioIceCream } from './props.js';
 
 // Células que recebem uma luz pontual de verdade (Fonte de Luz 2 — Luminárias do Teto)
 const LIGHT_CELLS = [
@@ -82,7 +82,9 @@ export function buildWorld(scene) {
     boards.setMatrixAt(i, m.makeTranslation(c.x, 0.06, c.z));
     addBox(c.x - CELL / 2, c.x + CELL / 2, c.z - CELL / 2, c.z + CELL / 2);
   });
-  walls.castShadow = walls.receiveShadow = true;
+  // as paredes recebem sombra, mas não projetam: a lanterna sai da cabeça do jogador e a sombra das
+  // paredes nunca aparece; tirar as ~110 caixas do mapa de sombra economiza um desenho inteiro por quadro
+  walls.receiveShadow = true;
   boards.receiveShadow = true;
   walls.computeBoundingSphere();
   world.add(walls, boards);
@@ -106,31 +108,51 @@ export function buildWorld(scene) {
   });
   world.add(panels);
 
-  // ---------- luzes pontuais do teto (Fonte de Luz 2 — estáticas) ----------
-  const lights = [];
-  let lightsOn = true;
-  for (const [col, row] of LIGHT_CELLS) {
-    const key = `${col},${row}`;
-    const p = cellCenter(col, row, WALL_H - 0.25);
-    const light = new THREE.PointLight(0xfff0c8, 10, 12, 2);
-    light.position.copy(p);
+  // ---------- luzes pontuais do teto (Fonte de Luz 2) ----------
+  // Desempenho (Entrega 5): cada PointLight entra no cálculo de TODOS os pixels da tela, então 11 luzes
+  // derrubavam o FPS. Agora há só POOL luzes de verdade, que a cada quadro ocupam as luminárias de
+  // LIGHT_CELLS mais próximas do jogador (as distantes quase não contribuem: alcance de 12 m + névoa).
+  // Quando uma luz muda de luminária, ela some e reaparece suavemente (fade de 0,35 s).
+  // Ligar/desligar mexe só na intensidade: mudar o número de luzes faria o three.js recompilar os shaders.
+  const POOL = 5, INTENSIDADE = 10;
+  const spots = LIGHT_CELLS.map(([col, row]) => cellCenter(col, row, WALL_H - 0.25));
+  const pool = [];
+  for (let i = 0; i < POOL; i++) {
+    const light = new THREE.PointLight(0xfff0c8, 0, 12, 2);
+    light.position.copy(spots[i]);
     world.add(light);
-    const idx = panelIndex.get(key);
-    if (idx !== undefined) panels.setColorAt(idx, white);
-    lights.push({ light, idx });
+    pool.push({ light, spot: -1, k: 0 });
   }
+  let lightsOn = true;
   panels.instanceColor.needsUpdate = true;
 
-  // Liga/desliga as luzes do teto (tecla L)
+  const ordem = spots.map((_, i) => i);
+  function updateLights(dt, pos) {
+    ordem.sort((a, b) => spots[a].distanceToSquared(pos) - spots[b].distanceToSquared(pos));
+    const quero = new Set(ordem.slice(0, POOL));
+    for (const L of pool) if (L.spot >= 0 && !quero.has(L.spot)) L.spot = -1 - L.spot;   // marcada para sair
+    for (const idx of quero) {
+      if (pool.some((L) => L.spot === idx)) continue;
+      const livre = pool.find((L) => L.spot < 0 && L.k <= 0.001) || pool.find((L) => L.spot < 0);
+      if (!livre) break;
+      livre.spot = idx;
+      if (livre.k > 0.001) livre.k = 0;              // reaproveitada antes de apagar: troca direto
+      livre.light.position.copy(spots[idx]);
+    }
+    for (const L of pool) {
+      const alvo = L.spot >= 0 && lightsOn ? 1 : 0;
+      L.k += Math.sign(alvo - L.k) * Math.min(Math.abs(alvo - L.k), dt / 0.35);
+      L.light.intensity = INTENSIDADE * L.k;
+    }
+  }
+
+  // Liga/desliga as luzes do teto (tecla L e o pisca-pisca do chefe)
   function setLights(on) {
+    if (on === lightsOn) return;
     lightsOn = on;
-    for (let i = 0; i < panelCells.length; i++) {
-      panels.setColorAt(i, on ? white : dead);
-    }
-    for (const L of lights) {
-      L.light.visible = on;
-    }
+    for (let i = 0; i < panelCells.length; i++) panels.setColorAt(i, on ? white : dead);
     panels.instanceColor.needsUpdate = true;
+    for (const L of pool) { L.k = on ? 1 : 0; L.light.intensity = on && L.spot >= 0 ? INTENSIDADE : 0; }
   }
 
   // ---------- pilares e obstáculos ----------
@@ -176,17 +198,17 @@ export function buildWorld(scene) {
     }
   }
 
-  // ---------- itens coletáveis: uma garrafa de água de amêndoa em cada célula 'I' ----------
+  // ---------- itens coletáveis: um sorvete de pistache em cada célula 'I' ----------
   const items = [];
   forEachCell((ch, col, row) => {
     if (ch !== 'I') return;
-    const it = createAlmondWater();
+    const it = createPistachioIceCream();
     it.position.copy(cellCenter(col, row));
     it.userData.cell = { col, row };
     world.add(it);
     items.push(it);
   });
-  const item = items[0];                          // a primeira garrafa é a usada no painel UV
+  const item = items[0];                          // o primeiro sorvete é o usado no painel UV
 
   // posições especiais da planta (P, D, B, E) e listas de células (b = pilhas)
   const markers = {}, cells = { b: [], E: [] };
@@ -200,7 +222,7 @@ export function buildWorld(scene) {
     setLights,
     get lightsOn() { return lightsOn; },
     size: { W, D },
-    update: () => {},
+    update: updateLights,
     addFromObject,
   };
 }

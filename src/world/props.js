@@ -1,6 +1,7 @@
 // Objetos de cenário (obstáculos e item), todos montados com primitivas do three.js.
 import * as THREE from 'three';
-import { cardboardTexture, wetSignTexture, bottleLabelTexture, glowTexture } from './textures.js';
+import { cardboardTexture, wetSignTexture, glowTexture, texture } from './textures.js';
+import { repetirPorTamanho } from '../textures/uv.js';
 
 const shadow = (obj) => obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
@@ -84,60 +85,55 @@ export function createWetSign() {
   return g;
 }
 
-// Item coletável: garrafa de água de amêndoa (superfície de revolução com LatheGeometry)
-export function createAlmondWater() {
+// Item coletável (Entrega 5): sorvete de pistache na casquinha. Casquinha = cone aberto com textura de
+// waffle; duas bolas de sorvete (esferas achatadas) com textura de pistache; borda e uma gota escorrendo.
+export function createPistachioIceCream() {
   const root = new THREE.Group();
-  root.name = 'Água de amêndoa';
-  const bottle = new THREE.Group();
-  root.add(bottle);
+  root.name = 'Sorvete de pistache';
+  const sorvete = new THREE.Group();
+  root.add(sorvete);
 
-  // perfil (raio, altura) girado em torno do eixo Y
-  const profile = [
-    [0.0, 0.0], [0.04, 0.0], [0.045, 0.01], [0.045, 0.13],
-    [0.036, 0.16], [0.016, 0.19], [0.016, 0.215], [0.0, 0.215],
-  ].map(([x, y]) => new THREE.Vector2(x, y));
-  const glass = new THREE.MeshStandardMaterial({
-    color: 0xf6f0de, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.45,
-  });
-  const shell = new THREE.Mesh(new THREE.LatheGeometry(profile, 32), glass);
+  const waffle = new THREE.MeshStandardMaterial({ map: texture('casquinha'), roughness: 0.85, side: THREE.DoubleSide });
+  waffle.userData.metrosPorRepeticao = 0.07;
+  const massa = new THREE.MeshStandardMaterial({ map: texture('sorvete_pistache'), color: 0x8fca5c, roughness: 0.6, emissive: 0x0d1804, emissiveIntensity: 0.5 });
+  massa.userData.metrosPorRepeticao = 0.14;
 
-  const liquidProfile = profile.slice(0, 4).map((v) => new THREE.Vector2(v.x * 0.92, v.y * 0.95));
-  liquidProfile.push(new THREE.Vector2(0, liquidProfile[3].y));
-  const liquid = new THREE.Mesh(
-    new THREE.LatheGeometry(liquidProfile, 32),
-    new THREE.MeshStandardMaterial({ color: 0xe9ddb8, roughness: 0.3, emissive: 0x3a2e10, emissiveIntensity: 0.4 }),
-  );
+  // casquinha: cone de ponta para baixo (ConeGeometry aberto: u = volta, v = altura)
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.18, 28, 1, true), waffle);
+  cone.name = 'Casquinha';
+  cone.rotation.x = Math.PI;
+  cone.position.y = 0.09;
+  const borda = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 8, 28), waffle);
+  borda.rotation.x = Math.PI / 2;
+  borda.position.y = 0.18;
 
-  const cap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.018, 0.018, 0.022, 20),
-    new THREE.MeshStandardMaterial({ color: 0x2a5fa8, roughness: 0.4 }),
-  );
-  cap.position.y = 0.225;
+  const bola1 = new THREE.Mesh(new THREE.SphereGeometry(0.056, 24, 16), massa);
+  bola1.name = 'Bola de sorvete';
+  bola1.scale.y = 0.85;
+  bola1.position.y = 0.205;
+  const bola2 = new THREE.Mesh(new THREE.SphereGeometry(0.046, 24, 16), massa);
+  bola2.scale.y = 0.85;
+  bola2.position.set(0.004, 0.27, 0.003);
+  const gota = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.03, 4, 8), massa);
+  gota.position.set(0.045, 0.165, 0.012);
+  sorvete.add(cone, borda, bola1, bola2, gota);
+  sorvete.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  repetirPorTamanho(sorvete);
 
-  const label = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.0458, 0.0458, 0.065, 32, 1, true),
-    new THREE.MeshStandardMaterial({ map: bottleLabelTexture(), roughness: 0.7 }),
-  );
-  label.name = 'Rótulo';
-  label.position.y = 0.07;
-  bottle.add(liquid, shell, cap, label);
-  bottle.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-
-  // halo luminoso + luz pontual fraca para chamar a atenção do jogador
+  // halo luminoso esverdeado para o jogador achar o item no escuro
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+    map: glowTexture(), color: 0x9fe070, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.45,
   }));
   halo.scale.set(0.7, 0.7, 1);
-  halo.position.y = 0.11;
-  const light = new THREE.PointLight(0xffe7a8, 1.5, 4, 2);
-  light.position.y = 0.3;
-  bottle.add(halo, light);
+  halo.position.y = 0.17;
+  halo.renderOrder = -1;
+  sorvete.add(halo);
 
-  const baseY = 0.95;
-  bottle.position.y = baseY;
+  const baseY = 0.85;
+  sorvete.position.y = baseY;
   root.userData.update = (t) => {
-    bottle.rotation.y = t * 0.9;
-    bottle.position.y = baseY + Math.sin(t * 2) * 0.05;
+    sorvete.rotation.y = t * 0.9;
+    sorvete.position.y = baseY + Math.sin(t * 2) * 0.05;
   };
   return root;
 }

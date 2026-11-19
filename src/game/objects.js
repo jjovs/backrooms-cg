@@ -67,7 +67,7 @@ function signTexture(text, fg, bg) {
 }
 
 // Porta de saída: batente, folha com maçaneta e placa luminosa. Trancada = placa vermelha;
-// destrancada (todas as garrafas coletadas) = placa verde. abrir() gira a folha na dobradiça.
+// destrancada (todos os sorvetes coletados) = placa verde. abrir() gira a folha na dobradiça.
 // O grupo olha para +Z local (a frente da porta).
 export function createExitDoor() {
   const root = new THREE.Group();

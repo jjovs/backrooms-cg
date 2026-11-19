@@ -159,17 +159,41 @@ def placa_piso_molhado():
     return to_img(a)
 
 
-def rotulo_agua():
-    """Rótulo da garrafa de Água de Amêndoa, enrolado no cilindro (u = volta, v = altura)."""
-    W, H = 512, 128
-    img = Image.new('RGB', (W, H), (243, 236, 214))
+def sorvete_pistache():
+    """Sorvete de pistache: massa verde-clara com variação suave, pedaços de pistache e furinhos. Tileable."""
+    S = 512
+    rng = np.random.default_rng(31)
+    n = noise(S, 40, 32, 4)
+    a = tint(n, (150, 178, 104), (196, 214, 150))
+    # "cremosidade": faixas claras de onde a colher raspou
+    swirl = np.clip((noise(S, 70, 33, 2) - 0.6) * 3, 0, 1)
+    a = a * (1 - 0.35 * swirl[..., None]) + np.array([226, 232, 196]) * 0.35 * swirl[..., None]
+    holes = rng.random((S, S)) < 0.004
+    a[holes] *= 0.78
+    img = to_img(a)
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, W, 18), fill=(42, 95, 168))
-    d.rectangle((0, H - 18, W, H), fill=(42, 95, 168))
-    for cx in (W * 0.25, W * 0.75):
-        d.text((cx, 50), 'ÁGUA DE', font=font(36), fill=(59, 42, 20), anchor='mm')
-        d.text((cx, 88), 'AMÊNDOA', font=font(36), fill=(59, 42, 20), anchor='mm')
-    return img
+    for _ in range(70):                                   # pedaços de pistache (verde escuro e casca marrom)
+        x, y, r = rng.uniform(0, S), rng.uniform(0, S), rng.uniform(3, 8)
+        col = [(92, 128, 52), (76, 110, 40), (128, 92, 58)][int(rng.integers(0, 3))]
+        ang = rng.uniform(0, np.pi)
+        pts = [(np.cos(ang + k * np.pi / 3) * r * rng.uniform(0.6, 1.1), np.sin(ang + k * np.pi / 3) * r * rng.uniform(0.6, 1.1)) for k in range(6)]
+        wrapped(lambda dx, dy: d.polygon([(x + px + dx, y + py + dy) for px, py in pts], fill=col), S)
+    return img.filter(ImageFilter.GaussianBlur(0.6))
+
+
+def casquinha():
+    """Casquinha de waffle: grade diagonal em baixo-relevo, cor de biscoito tostado. Tileable."""
+    S = 256
+    y, x = np.mgrid[0:S, 0:S].astype(float)
+    per = S / 4                                           # 4 losangos por repetição (fecha sem emenda)
+    u = ((x + y) % per) / per
+    v = ((x - y) % per) / per
+    groove = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v))   # 0 na linha da grade
+    relevo = np.clip(groove / 0.12, 0, 1)
+    n = noise(S, 18, 41, 3)
+    base = tint(n, (176, 118, 58), (214, 160, 92))
+    a = base * (0.62 + 0.38 * relevo[..., None])
+    return to_img(a)
 
 
 def brilho():
@@ -313,7 +337,8 @@ def grade_uv():
 if __name__ == '__main__':
     for fn, name in [
         (papel_parede, 'papel_parede.png'), (carpete, 'carpete.png'), (forro_teto, 'forro_teto.png'),
-        (papelao, 'papelao.png'), (placa_piso_molhado, 'placa_piso_molhado.png'), (rotulo_agua, 'rotulo_agua.png'),
+        (papelao, 'papelao.png'), (placa_piso_molhado, 'placa_piso_molhado.png'),
+        (sorvete_pistache, 'sorvete_pistache.png'), (casquinha, 'casquinha.png'),
         (brilho, 'brilho.png'), (pele_espreitador, 'pele_espreitador.png'), (osso, 'osso.png'),
         (cracha, 'cracha.png'), (pelagem_cachorro, 'pelagem_cachorro.png'), (tecido_jogador, 'tecido_jogador.png'),
         (grade_uv, 'grade_uv.png'),

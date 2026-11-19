@@ -1,7 +1,7 @@
 // Ponto de entrada (Entrega 5 — Jogabilidade, interação e pontuação):
-// o jogo completo. O jogador anda em 1ª pessoa (ou com a câmera externa), coleta 5 garrafas de
-// Água de Amêndoa e pilhas, foge do Cachorro e do Espreitador (ou os atordoa com o flash da lanterna)
-// e escapa pela porta de SAÍDA. Pontuação, vidas, bateria e fôlego aparecem no HUD.
+// o jogo completo. O jogador anda em 1ª pessoa (ou com a câmera externa), coleta 5 sorvetes de
+// pistache e pilhas, foge do Cachorro e do chefe final, o Espreitador, que surge no 4º sorvete (ou os
+// atordoa com o flash da lanterna) e escapa pela porta de SAÍDA. Pontuação, vidas, bateria e fôlego aparecem no HUD.
 // Mantém as 2 câmeras e as 2 fontes de luz da Entrega 3 e as texturas da Entrega 4.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -22,8 +22,13 @@ import { createHud } from './game/hud.js';
 import { Sfx } from './game/sfx.js';
 
 // ---------------- renderizador ----------------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// Desempenho (Entrega 5): resolução de no máximo 1 pixel por pixel de tela (em telas de alta densidade
+// isso já corta até 4× o trabalho) e resolução dinâmica: se o FPS cair abaixo de ~50, a resolução
+// interna desce em degraus até 60%; quando sobra folga, ela volta a subir.
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const RES_MAX = Math.min(devicePixelRatio, 1);
+let resEscala = 1;
+renderer.setPixelRatio(RES_MAX);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -55,7 +60,7 @@ const flashlight = new THREE.SpotLight(0xfff6e0, 32, 22, 0.5, 0.55, 1.5);
 flashlight.position.set(0.15, -0.15, 0);
 flashlight.target.position.set(0, -0.1, -1);
 flashlight.castShadow = true;
-flashlight.shadow.mapSize.set(1024, 1024);
+flashlight.shadow.mapSize.set(768, 768);
 flashlight.shadow.camera.near = 0.1;
 flashlight.shadow.camera.far = 22;
 flashlight.shadow.bias = -0.0005;
@@ -106,6 +111,12 @@ scene.traverse((obj) => {
   });
 });
 
+// Compila os shaders de tudo antes de começar (inclusive do chefe, que fica escondido até o 4º sorvete),
+// para não travar o jogo na hora em que ele aparece
+stalker.visible = true;
+renderer.compile(scene, camera);
+stalker.visible = false;
+
 // ---------------- texturas e coordenadas UV (Entrega 4) ----------------
 const modosTextura = criarModosDeTextura(scene);
 const painelUV = criarPainelUV(document.body, [
@@ -114,7 +125,8 @@ const painelUV = criarPainelUV(document.body, [
   { nome: 'Espreitador · crânio', mesh: stalker.getObjectByName('Crânio'), geometria: 'SphereGeometry esticada (0,85 × 1,3 × 1)', mapeamento: 'esférico: u = longitude, v = latitude' },
   { nome: 'Espreitador · crachá', mesh: stalker.getObjectByName('Crachá'), geometria: 'BoxGeometry fina', mapeamento: 'cada face recebe a imagem inteira (0 a 1)' },
   { nome: 'Paredes', mesh: level.world.getObjectByName('Paredes'), geometria: 'BoxGeometry 3 × 3 × 3 m (instanciada)', mapeamento: 'cada face 0 a 1 × repeat 2 = 1 repetição a cada 1,5 m' },
-  { nome: 'Garrafa · rótulo', mesh: level.item.getObjectByName('Rótulo') ?? level.item, geometria: 'CylinderGeometry aberto', mapeamento: 'cilíndrico: u = volta, v = altura' },
+  { nome: 'Sorvete · casquinha', mesh: level.item.getObjectByName('Casquinha'), geometria: 'ConeGeometry aberto', mapeamento: 'cônico: u = volta, v = altura; 1 losango do waffle a cada 7 cm' },
+  { nome: 'Sorvete · bola de pistache', mesh: level.item.getObjectByName('Bola de sorvete'), geometria: 'SphereGeometry achatada', mapeamento: 'esférico: u = longitude, v = latitude' },
 ]);
 
 // Cálculo explícito da matriz MVP (Model * View * Projection) — Entrega 3
@@ -311,7 +323,7 @@ function saveScreenshot() {
 
 // tabela de pontos no menu (vem das regras, para nunca ficar desatualizada)
 $('pontos-tabela').innerHTML = [
-  ['Água de Amêndoa', `+${PONTOS.garrafa}`], ['Pilha', `+${PONTOS.pilha}`],
+  ['Sorvete de pistache', `+${PONTOS.sorvete}`], ['Pilha', `+${PONTOS.pilha}`],
   ['Atordoar o Cachorro', `+${PONTOS.atordoarCachorro}`], ['Atordoar o Espreitador', `+${PONTOS.atordoarEspreitador}`],
   ['Perder uma vida', `${PONTOS.perderVida}`], ['Escapar pela SAÍDA', `+${PONTOS.saida}`],
   ['Bônus por vida restante', `+${PONTOS.bonusPorVida}`], ['Bônus de tempo', `+${PONTOS.bonusTempo}/s abaixo de 5:00`],
@@ -327,8 +339,20 @@ function updateStats(dt) {
   const fps = Math.round(frames / hudTimer);
   frames = 0; hudTimer = 0;
   const p = player.position;
-  $('stats').textContent = `${fps} FPS · ${usarCam2 ? 'Câmera 2 (externa)' : 'Câmera 1 (1ª pessoa)'} · (${f2(p.x)}, ${f2(p.z)})`;
+  if (!manual) ajustarResolucao(fps);
+  $('stats').textContent = `${fps} FPS · res ${Math.round(resEscala * 100)}% · ${usarCam2 ? 'Câmera 2 (externa)' : 'Câmera 1 (1ª pessoa)'} · (${f2(p.x)}, ${f2(p.z)})`;
   $('rec').textContent = usarCam2 ? 'REC · CAM 02' : 'REC · CAM 01';
+}
+
+// resolução dinâmica: cai rápido quando o FPS despenca, sobe devagar quando há folga
+let folga = 0;
+function ajustarResolucao(fps) {
+  if (mode !== 'play') return;
+  let nova = resEscala;
+  if (fps < 50 && resEscala > 0.6) { nova = Math.max(0.6, resEscala - 0.1); folga = 0; }
+  else if (fps >= 58 && resEscala < 1) { if (++folga >= 8) { nova = Math.min(1, resEscala + 0.1); folga = 0; } }
+  else folga = 0;
+  if (nova !== resEscala) { resEscala = nova; renderer.setPixelRatio(RES_MAX * resEscala); renderer.setSize(innerWidth, innerHeight); }
 }
 
 // ---------------- loop ----------------
@@ -336,6 +360,7 @@ function frame(dt, t, render = true) {
   const playing = mode === 'play' && !game.over;
   if (playing) player.update(dt);
   game.update(dt, t, playing);
+  level.update(dt, mode === 'inspect' ? camOrbit.position : camera.position);   // luzes do teto mais próximas
   if (game.over && mode === 'play' && game.state.endTimer <= 0) {
     setMode('fim');
     if (player.locked) player.controls.unlock();
@@ -357,8 +382,9 @@ renderer.setAnimationLoop((now) => {
 });
 
 // Passo manual de tempo fixo (usado para gravar o vídeo quadro a quadro)
-let manualTime = 0;
+let manualTime = 0, manual = false;
 function step(dt, render = true) {
+  manual = true;
   renderer.setAnimationLoop(null);
   manualTime += dt;
   frame(dt, manualTime, render);

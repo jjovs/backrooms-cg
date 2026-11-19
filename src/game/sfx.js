@@ -45,7 +45,7 @@ export class Sfx {
     src.start(t0);
   }
 
-  pegarGarrafa() { this.tone(660, 0.18, { type: 'triangle' }); this.tone(990, 0.3, { type: 'triangle', delay: 0.1 }); }
+  pegarSorvete() { this.tone(660, 0.18, { type: 'triangle' }); this.tone(990, 0.3, { type: 'triangle', delay: 0.1 }); }
   pegarPilha() { this.tone(420, 0.08, { type: 'square', gain: 0.06 }); this.tone(840, 0.14, { type: 'square', gain: 0.06, delay: 0.07 }); }
   flash() { this.noise(0.35, { gain: 0.35, freq: 3200 }); this.tone(1800, 0.25, { type: 'sine', gain: 0.05, to: 300 }); }
   falhou() { this.tone(140, 0.18, { type: 'square', gain: 0.06 }); }

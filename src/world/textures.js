@@ -72,9 +72,4 @@ export const carpetTexture = () => texture('carpete');
 export const ceilingTexture = () => texture('forro_teto');
 export const cardboardTexture = () => texture('papelao', { wrap: false });
 export const wetSignTexture = () => texture('placa_piso_molhado', { wrap: false });
-export function bottleLabelTexture() {
-  const t = texture('rotulo_agua');
-  t.wrapT = THREE.ClampToEdgeWrapping;
-  return t;
-}
 export const glowTexture = () => texture('brilho', { wrap: false });

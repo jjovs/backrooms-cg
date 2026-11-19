@@ -65,6 +65,11 @@
     #objetivo { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); font-size: 13px; padding: 6px 12px;
       background: rgba(14,12,6,.62); border: 1px solid rgba(92,81,41,.8); white-space: nowrap; }
     #objetivo.done { color: #7dff9a; border-color: #2f6b3a; }
+    #chefe { position: fixed; left: 50%; top: 46px; transform: translateX(-50%); display: none; padding: 5px 14px; font-size: 13px;
+      background: rgba(60,6,4,.78); border: 1px solid #a3261c; color: #ffd0c8; letter-spacing: .08em; white-space: nowrap; }
+    #chefe.show { display: block; animation: pisca 1s steps(2) 3; }
+    #chefe b { color: #ff5a4a; } #chefe i { font-style: normal; color: #ffb0a0; margin-left: 8px; }
+    body[data-mode="menu"] #chefe { display: none; }
     body[data-mode="menu"] #objetivo { display: none; }
     #crosshair { position: fixed; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%;
       background: rgba(241,231,196,.7); box-shadow: 0 0 4px #000; }
@@ -129,7 +134,6 @@
   <div id="app"></div>
   <div id="fx"></div>
   <div id="dread"></div>
-  <div id="grain"></div>
   <div id="flashfx"></div>
   <div id="crosshair"></div>
 
@@ -137,11 +141,12 @@
   <div id="hud">
     <div class="lbl">PONTOS</div>
     <div id="score">0</div>
-    <div id="hud-row"><span>Garrafas <b id="h-garrafas">0/5</b></span><span id="h-vidas">♥♥♥</span><span>⏱ <b id="h-tempo">0:00</b></span></div>
+    <div id="hud-row"><span>Sorvetes <b id="h-sorvetes">0/5</b></span><span id="h-vidas">♥♥♥</span><span>⏱ <b id="h-tempo">0:00</b></span></div>
     <div class="bar"><span>Lanterna</span><div><i id="b-bateria"></i></div></div>
     <div class="bar"><span>Fôlego</span><div><i id="b-folego"></i></div></div>
   </div>
   <div id="objetivo"></div>
+  <div id="chefe"><span>CHEFE FINAL</span> <b>ESPREITADOR</b> <i id="chefe-estado"></i></div>
   <div id="prompt"></div>
   <div id="toast"></div>
   <div id="popups"></div>
@@ -157,10 +162,11 @@
     <div class="card">
       <h1>BACKROOMS</h1>
       <p class="sub">Computação Gráfica · Entrega 5 — Jogabilidade, interação e pontuação</p>
-      <p class="obj">Você caiu nos Backrooms. Encontre as <strong>5 garrafas de Água de Amêndoa</strong> espalhadas pelo labirinto
-        e fuja pela <strong>porta de SAÍDA</strong> no salão sudeste. O <strong>Cachorro</strong> acorda quando você chega perto e o
-        <strong>Espreitador</strong> desperta quando você pega a última garrafa. Se um deles te alcançar, você perde uma das <strong>3 vidas</strong>.
-        A lanterna gasta bateria: pegue <strong>pilhas</strong> para recarregar e use o <strong>flash</strong> para atordoar os inimigos.</p>
+      <p class="obj">Você caiu nos Backrooms. Encontre os <strong>5 sorvetes de pistache</strong> espalhados pelo labirinto
+        e fuja pela <strong>porta de SAÍDA</strong> no salão sudeste. O <strong>Cachorro</strong> acorda quando você chega perto. Ao pegar o
+        <strong>4º sorvete</strong>, o chefe final, o <strong>Espreitador</strong>, surge do chão e começa a caçar você. Se um deles te alcançar,
+        você perde uma das <strong>3 vidas</strong>. A lanterna gasta bateria: pegue <strong>pilhas</strong> para recarregar e use o
+        <strong>flash</strong> para atordoar os inimigos.</p>
       <div class="btns">
         <button id="play-btn">Jogar</button>
         <button id="restart-btn" class="ghost">Reiniciar partida (R)</button>
@@ -172,7 +178,7 @@
         <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> + mouse</span><span>andar e olhar</span>
         <span><kbd>Shift</kbd></span><span>correr (gasta fôlego; ao zerar, só volta a correr depois de recuperar)</span>
         <span><kbd>Espaço</kbd></span><span>pular (dá para pular a cadeira tombada e a placa de piso molhado)</span>
-        <span><kbd>E</kbd></span><span>pegar garrafa ou pilha / abrir a porta de saída</span>
+        <span><kbd>E</kbd></span><span>pegar sorvete ou pilha / abrir a porta de saída</span>
         <span><kbd>Q</kbd> / botão direito</span><span>flash da lanterna: gasta 20% da bateria e atordoa os inimigos no cone de luz</span>
         <span><kbd>F</kbd></span><span>liga/desliga a lanterna (Fonte de Luz 1)</span>
         <span><kbd>L</kbd></span><span>liga/desliga as luzes do teto (Fonte de Luz 2)</span>

@@ -29,7 +29,7 @@ ou use a extensão **Live Server** do VS Code (botão direito no `index.html` �
 | W A S D + mouse | andar e olhar (clique em **Jogar** para travar o mouse) |
 | Shift | correr (gasta fôlego; ao zerar, só volta a correr depois de recuperar 25%) |
 | Espaço | pular (dá para pular a cadeira tombada e a placa de piso molhado) |
-| E | pegar garrafa ou pilha / abrir a porta de saída |
+| E | pegar sorvete ou pilha / abrir a porta de saída |
 | Q ou botão direito | flash da lanterna: gasta 20% da bateria e atordoa os inimigos no cone de luz |
 | F | liga/desliga a lanterna (fonte de luz 1) |
 | L | liga/desliga as luminárias do teto (fonte de luz 2) |
@@ -82,13 +82,13 @@ src/main.js                 ponto de entrada: renderizador, luzes, personagens, 
 src/player.js               câmera em 1ª pessoa, WASD, corrida com fôlego, pulo e colisão
 src/chaser.js               IA de perseguição (busca em largura na grade do mapa) e atordoamento
 src/game/game.js            REGRAS DO JOGO: coleta, bateria, flash, vidas, pontuação, vitória e derrota
-src/game/hud.js             HUD: pontos, garrafas, vidas, tempo, barras, avisos e telas finais
+src/game/hud.js             HUD: pontos, sorvetes, vidas, tempo, barras, faixa do chefe, avisos e telas finais
 src/game/objects.js         pilha e porta de saída
 src/game/sfx.js             efeitos sonoros (Web Audio)
 src/audio.js                zumbido ambiente (Web Audio, sem arquivos de som)
 src/world/map.js            PLANTA DO NÍVEL (matriz de caracteres, 1 célula = 3 m)
 src/world/backrooms.js      monta chão, teto, paredes, luminárias, luzes e obstáculos a partir da planta
-src/world/props.js          cadeira, caixas, placa de piso molhado, garrafa (item)
+src/world/props.js          cadeira, caixas, placa de piso molhado, sorvete de pistache (item)
 src/world/textures.js       texturas geradas em canvas
 src/characters/dog.js       Cachorro: carrega o .glb e anima por código
 src/characters/dog_asset.js caminho do .glb (o build troca pelo arquivo embutido)
@@ -114,8 +114,8 @@ O nível inteiro sai de `MAP` em `src/world/map.js`. Cada caractere é uma célu
 | `.` | chão livre |
 | `P` | início do jogador |
 | `D` | onde o Cachorro nasce |
-| `B` | Espreitador (inimigo final) |
-| `I` | garrafa de água de amêndoa (5 no mapa; precisa pegar todas) |
+| `B` | Espreitador (só usado se o chefe não achar lugar melhor para surgir) |
+| `I` | sorvete de pistache (5 no mapa; precisa pegar todos) |
 | `b` | pilha (recarrega a lanterna) |
 | `E` | porta de saída (parede leste da célula) |
 | `C` | pilar |
@@ -127,7 +127,7 @@ Para mudar o labirinto, basta editar as linhas (todas precisam ter o mesmo taman
 
 ### Personagens
 - **Cachorro (inimigo perseguidor):** modelo `.glb` do Blender, sem esqueleto. O galope, as orelhas e a língua são animados em `dog.js` (função `update`).
-- **Espreitador (inimigo final):** humanoide montado em código com ~120 malhas em hierarquia (`stalker.js`). Fica parado no salão sudeste até o jogador chegar a 4,5 m ou pegar a última garrafa; aí persegue andando (ciclo de passos nas pernas e braços estendidos).
+- **Espreitador (chefe final):** humanoide branco de ~2,7 m montado em código com ~120 malhas em hierarquia (`stalker.js`). Fica fora do mapa até o jogador pegar o **4º sorvete**; aí surge do chão num corredor que o jogador enxerga, a uns 5 passos de caminho, e caça o jogador a 2 m/s (ciclo de passos nas pernas e braços estendidos). Se pegar o jogador, surge de novo longe dele.
 
 ### Perseguição
 `src/chaser.js`: cada inimigo dorme até o jogador chegar a menos de `wakeDistance`. Depois recalcula o caminho a cada 0,25 s com BFS na grade do mapa e anda até o jogador. Os parâmetros ficam em `src/game/game.js`:
@@ -159,7 +159,7 @@ O jogador anda a 2,6 m/s e corre a 4,6 m/s (`walkSpeed` e `runSpeed` em `src/pla
 
 **Mudar a pontuação ou as regras:** a tabela `PONTOS` e as constantes (vidas, bateria, alcance do flash) ficam no topo de `src/game/game.js`. O menu lê a tabela de lá.
 
-**Pôr mais itens:** escreva `I` (garrafa) ou `b` (pilha) em células livres da planta. O total de garrafas exigido para abrir a porta é contado sozinho.
+**Pôr mais itens:** escreva `I` (sorvete) ou `b` (pilha) em células livres da planta. O total de sorvetes exigido para abrir a porta é contado sozinho; o chefe aparece no sorvete número `SORVETES_CHEFE` (`src/game/game.js`).
 
 ---
 
@@ -169,7 +169,7 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 
 - [x] Coleta de itens, inventário no HUD e condição de vitória (sair do nível) — Entrega 5
 - [x] Telas de início, game over e vitória — Entrega 5
-- [x] Comportamento do Espreitador na fase final (persegue depois da última garrafa) — Entrega 5
+- [x] Espreitador como chefe final (surge no 4º sorvete e caça o jogador) — Entrega 5
 - [ ] Esqueleto (rig) e animação de corrida no Cachorro, no lugar do galope feito por código
 - [ ] Sons posicionais 3D: latidos, passos e respiração
 - [ ] Mais salas e variedade no nível (por exemplo, geração procedural da planta)
@@ -179,7 +179,7 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 
 ## Entrega 5: jogabilidade, interação e pontuação
 
-**Objetivo:** pegar as 5 garrafas de Água de Amêndoa e sair pela porta de SAÍDA no salão sudeste. A porta só destranca com as 5 garrafas e, quando a última é coletada, o Espreitador acorda e as luzes piscam.
+**Objetivo:** pegar os 5 sorvetes de pistache e sair pela porta de SAÍDA no salão sudeste. A porta só destranca com os 5. No **4º sorvete** as luzes piscam e o chefe final, o **Espreitador**, sai do chão e começa a caçar o jogador (faixa "CHEFE FINAL" no HUD).
 
 | Parte do enunciado | Como está no jogo |
 |---|---|
@@ -187,11 +187,18 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 | Ações | pegar itens e abrir a porta (E), flash que atordoa (Q / botão direito), ligar a lanterna (F), pular (Espaço) |
 | Colisão e proximidade | círculo × caixas no plano XZ (paredes, pilares, caixas; obstáculos baixos com altura, para pular); distância para coletar (1,6 m) e para ser pego; cone de luz + raio contra paredes para o flash |
 | Regras e consequências | bateria gasta 1%/s e 20% por flash; pilha recarrega 45%; inimigo encosta → perde vida e volta ao início (2,5 s de invulnerabilidade); 3 vidas |
-| Pontuação | garrafa +100, pilha +25, atordoar Cachorro +50 e Espreitador +75, perder vida −150; ao sair: +500, +200 por vida, +2 por segundo abaixo de 5 min |
-| Vitória e derrota | sair pela porta com as 5 garrafas / perder as 3 vidas; tela final com a conta dos pontos |
+| Pontuação | sorvete +100, pilha +25, atordoar Cachorro +50 e Espreitador +75, perder vida −150; ao sair: +500, +200 por vida, +2 por segundo abaixo de 5 min |
+| Vitória e derrota | sair pela porta com os 5 sorvetes / perder as 3 vidas; tela final com a conta dos pontos (a pontuação nunca fica negativa) |
 | Reiniciar | tecla R ou botão "Jogar de novo" |
 
-Código novo: `src/game/` (regras, HUD, objetos e sons). Também mudaram `src/player.js` (fôlego e pulo), `src/chaser.js` (atordoar), `src/world/map.js` (garrafas, pilhas e porta), `src/world/backrooms.js` e as animações de caminhada do Espreitador e de atordoado dos dois inimigos. Vídeo da entrega: [`docs/entrega5/`](docs/entrega5/).
+Código novo: `src/game/` (regras, HUD, objetos e sons). Também mudaram `src/player.js` (fôlego e pulo), `src/chaser.js` (atordoar), `src/world/map.js` (sorvetes, pilhas e porta), `src/world/props.js` (sorvete: casquinha em cone + bolas de pistache, texturas `casquinha.png` e `sorvete_pistache.png`), `src/world/backrooms.js` e as animações de caminhada do Espreitador e de atordoado dos dois inimigos. Vídeo da entrega: [`docs/entrega5/`](docs/entrega5/).
+
+**Desempenho (meta de 60 FPS):** a primeira versão desta entrega travava em muitos computadores. O que mudou:
+- as 11 luzes do teto viraram 5 luzes reaproveitadas, que ficam nas luminárias mais perto do jogador (cada `PointLight` pesa em todo pixel da tela);
+- resolução limitada a 1 pixel por pixel de tela e **resolução dinâmica**: se o FPS cai abaixo de 50, a resolução interna desce até 60% e volta a subir quando sobra folga (o HUD mostra `res %`);
+- ligar/desligar a lanterna e as luzes muda só a intensidade (antes mudava o número de luzes e o three.js recompilava todos os shaders, uma travada a cada tecla F);
+- as paredes não entram mais no mapa de sombra da lanterna, o mapa de sombra caiu para 768 px e os shaders do chefe são compilados no carregamento;
+- o HUD só mexe no HTML quando um valor muda.
 
 ---
 
@@ -212,7 +219,7 @@ npm run build                       # embute as imagens novas no JOGAR.html
 | `forro_teto.png` | teto | plano, 1 placa a cada 0,6 m |
 | `papelao.png` | pilhas de caixas | cada face recebe a imagem inteira |
 | `placa_piso_molhado.png` | placa de aviso | plano, imagem inteira |
-| `rotulo_agua.png` | rótulo da garrafa | cilindro: u = volta, v = altura |
+| `sorvete_pistache.png`, `casquinha.png` | sorvete (item da Entrega 5; substituíram o rótulo da garrafa) | esfera e cone: u = volta, v = altura; repetição por peça |
 | `brilho.png` | halo do item | sprite |
 | `pele_espreitador.png` | pele do Espreitador | repetição por peça, 1 a cada 0,45 m (+ relevo) |
 | `osso.png` | costelas, vértebras e dentes | repetição por peça, 1 a cada 0,2 m |
