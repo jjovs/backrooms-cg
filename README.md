@@ -191,7 +191,7 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 | Vitória e derrota | sair pela porta com os 5 sorvetes / perder as 3 vidas; tela final com a conta dos pontos (a pontuação nunca fica negativa) |
 | Reiniciar | tecla R ou botão "Jogar de novo" |
 
-Código novo: `src/game/` (regras, HUD, objetos e sons). Também mudaram `src/player.js` (fôlego e pulo), `src/chaser.js` (atordoar), `src/world/map.js` (sorvetes, pilhas e porta), `src/world/props.js` (sorvete: casquinha em cone + bolas de pistache, texturas `casquinha.png` e `sorvete_pistache.png`), `src/world/backrooms.js` e as animações de caminhada do Espreitador e de atordoado dos dois inimigos. Vídeo da entrega: [`docs/entrega5/`](docs/entrega5/).
+Código novo: `src/game/` (regras, HUD, objetos e sons). Também mudaram `src/player.js` (fôlego e pulo), `src/chaser.js` (atordoar), `src/world/map.js` (sorvetes, pilhas e porta), `src/world/props.js` (sorvete: casquinha em cone + bolas de pistache, texturas `casquinha.png` e `sorvete_pistache.png`), `src/world/backrooms.js` e as animações de caminhada do Espreitador e de atordoado dos dois inimigos. Vídeo e relatório (LaTeX e PDF) da entrega: [`docs/entrega5/`](docs/entrega5/).
 
 **Desempenho (meta de 60 FPS):** a primeira versão desta entrega travava em muitos computadores. O que mudou:
 - as 11 luzes do teto viraram 5 luzes reaproveitadas, que ficam nas luminárias mais perto do jogador (cada `PointLight` pesa em todo pixel da tela);

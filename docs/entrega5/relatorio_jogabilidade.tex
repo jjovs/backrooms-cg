@@ -1,0 +1,73 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=1.7cm,top=1.4cm,bottom=1.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\setlist{nosep,leftmargin=1.2em}
+\titlespacing*{\section}{0pt}{6pt}{2pt}
+\titleformat*{\section}{\large\bfseries}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\pagestyle{empty}
+
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries Backrooms: jogabilidade, interação e pontuação}\\[2pt]
+  {\small Computação Gráfica, UNIFESP, Turma I \quad·\quad Three.js r186 (WebGL2) \quad·\quad branch \code{entrega-5-jogabilidade}}\\[1pt]
+  {\small Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro}
+\end{center}
+\vspace{-6pt}
+
+\section*{Evolução em relação à entrega anterior}
+
+Nas Entregas 3 e 4 o jogo era uma cena parada, feita para mostrar câmeras, luzes e texturas. Nesta entrega ele virou um jogo completo, seguindo a proposta da Entrega 1: fugir dos Backrooms coletando itens, perseguido por um inimigo e com um inimigo final. O objetivo é pegar os \textbf{5 sorvetes de pistache} espalhados pelo labirinto e sair pela \textbf{porta de SAÍDA}. As duas câmeras (agora a Câmera 2 segue o jogador por trás), as duas fontes de luz e as texturas continuam. As regras ficam em \code{src/game/} (\code{game.js}, \code{hud.js}, \code{objects.js} e \code{sfx.js}).
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Requisito} & \textbf{Como foi implementado} \\
+\midrule
+Controles e ações & WASD + mouse; \code{Shift} corre gastando fôlego; \code{Espaço} pula (gravidade de 12\,m/s², 0,88\,m de altura); \code{E} pega itens e abre a porta; \code{Q} dispara o flash; \code{F} lanterna; \code{C} câmera; \code{R} reinicia \\
+Colisão e proximidade & círculo do jogador × caixas no plano XZ (paredes, pilares e obstáculos; os baixos têm altura e dá para pular); coleta a até 1,6\,m e à frente; inimigo pega a 1,1--1,3\,m; flash = cone de luz + raio contra as paredes \\
+Inimigos & Cachorro acorda a 14\,m e persegue por busca em largura (BFS) na grade do mapa; o \textbf{Espreitador é o chefe final}: surge do chão no 4º sorvete, num corredor à vista do jogador, e o caça a 2\,m/s \\
+Regras e consequências & 3 vidas; encostar num inimigo tira uma vida e volta ao início; a lanterna gasta 1\%/s e 20\% por flash; pilhas recarregam 45\%; a porta só abre com os 5 sorvetes \\
+Pontuação & sorvete +100, pilha +25, atordoar Cachorro +50 e chefe +75, perder vida $-$150; na saída +500, +200 por vida e +2 por segundo abaixo de 5 min. Mostrada no HUD, com ``+pontos'' a cada ação \\
+Fim de jogo & vitória ao sair pela porta e derrota sem vidas, ambas com tela da conta dos pontos; \code{R} ou o botão reinicia tudo \\
+\bottomrule
+\end{tabularx}
+\end{center}
+\vspace{-4pt}
+
+\begin{center}
+\includegraphics[width=0.243\linewidth]{fig/pulo.jpg}\hfill
+\includegraphics[width=0.243\linewidth]{fig/flash_cachorro.jpg}\hfill
+\includegraphics[width=0.243\linewidth]{fig/chefe.jpg}\hfill
+\includegraphics[width=0.243\linewidth]{fig/vitoria.jpg}\\[1pt]
+{\footnotesize Pulo sobre a cadeira na Câmera 2; flash atordoando o Cachorro; o chefe final atordoado; tela de vitória com a pontuação.}
+\end{center}
+\vspace{-6pt}
+
+\section*{Detalhes técnicos}
+
+\begin{itemize}
+  \item \textbf{Laço do jogo:} a cada quadro, o jogador se move, os inimigos recalculam o caminho (a cada 0,25\,s), as regras checam coleta, colisão e fim de partida, e o HUD é atualizado. Um passo de tempo fixo (\code{app.step}) foi usado para gravar o vídeo quadro a quadro.
+  \item \textbf{Chefe final:} a função \code{lugarDoChefe} roda uma BFS a partir do jogador e escolhe uma célula a uns 5 passos de caminho que o jogador enxerga (um raio sem parede no meio), para ele ver o chefe sair do chão.
+  \item \textbf{Desempenho (meta de 60 FPS):} as 11 luzes do teto viraram 5 luzes reaproveitadas, que ficam nas luminárias mais perto do jogador; a resolução se ajusta sozinha quando o FPS cai abaixo de 50; ligar e desligar a lanterna muda só a intensidade, sem recompilar os shaders; as paredes saíram do mapa de sombra.
+  \item \textbf{Itens novos:} o sorvete é um cone com textura de waffle e duas esferas com textura de pistache, as duas geradas pelo script de texturas da Entrega 4.
+\end{itemize}
+
+\textbf{Arquivos:} o código em \code{src/} (as regras em \code{src/game/}), as texturas em \code{assets/textures/}, o \code{JOGAR.html}, que embute tudo e abre com dois cliques, e o vídeo em \code{docs/entrega5/}.
+
+\end{document}
