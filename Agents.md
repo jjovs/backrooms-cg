@@ -8,7 +8,7 @@ Este documento fornece todo o contexto técnico, arquitetural e acadêmico do pr
 
 * **Nome:** Backrooms — Jogo 3D de Terror em Primeira Pessoa
 * **Contexto Acadêmico:** Projeto prático da disciplina de **Computação Gráfica** (UNIFESP — Turma I).
-* **Integrantes do Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Varenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
+* **Integrantes do Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 * **Stack Tecnológica:**
   * **Motor Gráfico:** **Three.js r186 (WebGL2)** — incluído localmente em `libs/` (sem dependência de CDN para funcionar 100% offline).
   * **Linguagem:** JavaScript moderno (ES Modules nativos no navegador, `target: es2022`).
@@ -32,7 +32,8 @@ Qualquer agente de IA que modificar este repositório **DEVE** respeitar as segu
    * Altura dos olhos do jogador (`eyeHeight`): **1,65 m** (altura total de referência do manequim: **1,75 m**).
    * Ao criar ou ajustar modelos, sempre valide as dimensões reais em metros no **Modo Inspeção** (teclas `V`, `1`, `2`, `3`).
 3. **Não edite `JOGAR.html` manualmente:**
-   * `JOGAR.html` é um artefato **gerado automaticamente** por `npm run build` (`node tools/build.mjs`), que embute o código de `src/`, a biblioteca `libs/three.module.js` e o binário `assets/models/cachorro.glb` (em Base64) dentro de um único arquivo HTML.
+   * `JOGAR.html` é um artefato **gerado automaticamente** por `npm run build` (`node tools/build.mjs`), que embute o código de `src/`, a biblioteca `libs/three.module.js`, o binário `assets/models/cachorro.glb` e as imagens de `assets/textures/` (em Base64) dentro de um único arquivo HTML.
+   * Texturas novas: adicione a função em `tools/gerar_texturas.py`, rode `python tools/gerar_texturas.py` e registre o nome em `src/textures/texture_assets.js`.
    * Sempre faça alterações nos arquivos dentro de `src/` e `index.html`, e depois regenere `JOGAR.html` com `npm run build`.
 4. **Preserve a interface de depuração e captura (`window.app`):**
    * O objeto global `window.app` no final de `src/main.js` expõe `THREE`, `scene`, `camera`, `camCCTV`, `renderer`, `player`, `level`, `stalker`, `dog`, `chaser`, `step`, etc. Não remova essas propriedades, pois são usadas para depuração via console e automação de capturas/vídeo.
@@ -100,8 +101,8 @@ O nível inteiro é gerado a partir da matriz `MAP` (16 colunas × 16 linhas, ca
 * `.`: Corredor livre.
 * `P`: Spawn inicial do jogador.
 * `D`: Posição inicial do **Cachorro** (inimigo perseguidor).
-* `B`: Posição do **Espreitador** (inimigo final no salão sudeste).
-* `I`: Posição do item coletável (**Água de Amêndoa**).
+* `B`: Posição reserva do **Espreitador** (chefe final; na Entrega 5 ele surge perto do jogador no 4º sorvete).
+* `I`: Sorvete de pistache (item coletável, 5 no mapa — Entrega 5).
 * `C`: Pilar estrutural (com colisão e oclusão de câmera).
 * `o`, `x`, `w`: Objetos de cenário (cadeira de escritório em pé/tombada, pilha de caixas, placa de "piso molhado").
 
@@ -146,10 +147,34 @@ O projeto opera com três modos de visualização:
 
 ---
 
-## 5. Mapeamento Atual de Teclas
+### 4.6. Regras do Jogo (Entrega 5 — `src/game/`)
+* **`game.js`** concentra as regras: lista de coletáveis (sorvetes `I` e pilhas `b` da planta), chefe final (`surgirChefe`, `SORVETES_CHEFE = 4`), porta de saída (célula `E`), os dois `Chaser` (Cachorro e Espreitador), vidas, bateria, flash, pontuação (`PONTOS`), vitória e derrota. `createGame(...)` devolve `{ state, reset, interact, flash, toggleFlashlight, update }`.
+* **`hud.js`** só mexe no DOM (pontos, barras, avisos, telas finais); **`objects.js`** cria a pilha e a porta; **`sfx.js`** gera os sons com Web Audio.
+* `Player` (`src/player.js`) tem fôlego (`stamina`), pulo (`jump()`, gravidade 12 m/s²) e ignora colisores com altura `h` menor que a altura dos pés.
+* `window.app.step(dt, render)` avança o jogo com passo fixo (usado para gravar o vídeo quadro a quadro).
+* **Desempenho (meta 60 FPS):** não adicione `PointLight`s fixas (use o pool de `backrooms.js`); não mude `visible` de luzes nem `castShadow` durante o jogo (recompila shaders) — mude a intensidade; a resolução dinâmica fica em `ajustarResolucao()` no `main.js`.
+
+## 5. Mapeamento Atual de Teclas (branch `entrega-5-jogabilidade`)
 
 | Tecla | Ação |
 |---|---|
+| `W A S D` / Setas + mouse | Movimentação e visão do jogador |
+| `Shift` | Correr (`4.6 m/s` vs `2.6 m/s`), gasta fôlego |
+| `Espaço` | Pular |
+| `E` | Pegar garrafa/pilha ou abrir a porta de saída |
+| `Q` / botão direito | Flash da lanterna (atordoa inimigos no cone de luz) |
+| `F` | Liga / Desliga **Luz 1: Lanterna (`SpotLight`)** |
+| `L` | Liga / Desliga **Luz 2: Luminárias do Teto (`PointLight`)** |
+| `C` / `1` / `2` | **Câmera 1 (1ª Pessoa)** ↔ **Câmera 2 (externa, segue o jogador)** |
+| `R` | Reinicia a partida |
+| `V` | Câmera livre (`OrbitControls`), pausa o jogo |
+| `T` / `U` / `G` | Texturas / grade UV / painel do mapa UV (Entrega 4) |
+| `H` | Liga / Desliga *helpers* visuais (`GridHelper`, `AxesHelper`, `Box3Helper`) |
+| `M` | Liga / Desliga o som |
+| `P` | Salva captura de tela (`.png`) do canvas atual |
+| `Esc` | Pausa / Volta ao menu |
+
+---|---|
 | `W A S D` / Setas | Movimentação do jogador no plano XZ |
 | `Shift` | Correr (`4.6 m/s` vs `2.6 m/s` andando) |
 | `C` | Alterna **Câmera 1 (1ª Pessoa)** ↔ **Câmera 2 (CCTV de Segurança no Teto)** |
@@ -200,9 +225,9 @@ npm run build      # executa node tools/build.mjs e atualiza o JOGAR.html
 
 * **Entrega 1 (Concluída):** Modelagem 3D do cenário Backrooms, objetos (*props*), Cachorro (`.glb` autoral) e Espreitador (hierárquico em código), colisão, perseguição BFS e modo inspeção.
 * **Entrega 3 (Implementada na branch atual):** Evidenciação matemática e visual da Matriz `MVP` (`Model`, `View`, `Projection`), projeção perspectiva ajustável (`FOV`), sistema de múltiplas câmeras (`1ª Pessoa` + `CCTV no Teto`), Modelo de Iluminação de Phong (`MeshPhongMaterial` em `src/materials.js`), controle individual de múltiplas fontes de luz (`F`, `L`, `K`) e relatório técnico (`docs/relatorio_entrega3.md`).
+* **Entrega 4 (branch `entrega-4-texturas`):** 13 texturas PNG, UVs por projeção cúbica no Cachorro, teclas T/U/G.
+* **Entrega 5 (branch `entrega-5-jogabilidade`):** jogo completo — coleta de 5 garrafas e pilhas, flash, fôlego, pulo, vidas, pontuação, vitória, derrota e reinício (`src/game/`).
 * **Backlog / Próximas Evoluções Possíveis:**
-  * Mecânica de coleta efetiva do item (`Água de Amêndoa`), contador de inventário no HUD e condição de vitória/saída do labirinto.
-  * Telas dedicadas de *Game Over* e *Vitória*.
-  * Comportamento ativo e animação de ataque para o **Espreitador** na batalha final.
+  * Animação de ataque para o **Espreitador**.
   * Áudio posicional 3D (`THREE.PositionalAudio`) para passos e latidos do Cachorro.
   * Otimização de geometrias estáticas do Espreitador com `BufferGeometryUtils`.

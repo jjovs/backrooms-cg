@@ -9,156 +9,189 @@ NOTA PARA AGENTES DE IA: Este arquivo DEVE ser atualizado automaticamente sempre
 que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md).
 
 --------------------------------------------------------------------------------
-1. RESUMO DO QUE JÁ EXISTE NO PROJETO HOJE
+1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-5-jogabilidade)
 --------------------------------------------------------------------------------
-[A] CENÁRIO E MUNDO 3D (src/world/)
+[A] CENÁRIO E MODELOS 3D ESTÁTICOS (src/world/ e src/characters/)
   - Labirinto 3D das Backrooms (48m x 48m, células de 3x3m, pé-direito de 3m)
-    gerado a partir da matriz de texto em `src/world/map.js`.
-  - Paredes e rodapés otimizados com `THREE.InstancedMesh` (`src/world/backrooms.js`).
-  - Texturas 100% procedurais geradas via Canvas 2D (`src/world/textures.js`):
-    papel de parede amarelo, carpete úmido, forro acústico, papelão e rótulos.
-  - Objetos de cenário (`src/world/props.js`): cadeira de escritório (em pé e
-    tombada), pilhas de caixas, placa de "piso molhado" e garrafa de Água de
-    Amêndoa (feita com superfície de revolução `LatheGeometry`).
+    gerado a partir da planta em `src/world/map.js` e `src/world/backrooms.js`.
+  - Texturas em arquivos PNG (`assets/textures/`), ver item [C].
+  - Objetos de cenário (`src/world/props.js`): cadeiras de escritório, caixas,
+    placa de piso molhado e sorvete de pistache (cone + esferas, Entrega 5).
+  - Entrega 5: a cena estática das Entregas 3 e 4 virou o jogo completo
+    (ver item [D]). O Cachorro nasce na célula D e o jogador na célula P; o
+    Espreitador (chefe final) só surge no 4º sorvete. São 5 sorvetes de
+    pistache (I), 3 pilhas (b) e a
+    porta de saída (E).
 
-[B] PERSONAGENS E IA (src/characters/ e src/chaser.js)
-  - Cachorro (`assets/models/cachorro.glb` + `src/characters/dog.js`):
-    Modelo autoral feito no Blender pelo grupo, animado via código (galope,
-    orelhas, língua e respiração). Persegue o jogador pelo labirinto usando
-    algoritmo de Busca em Largura (BFS) na grade do mapa (`src/chaser.js`).
-  - Espreitador (`src/characters/stalker.js` + `src/characters/parts.js`):
-    Inimigo final humanoide (~2,6m) construído 100% em código com ~120 malhas
-    em hierarquia articulada (coluna, costelas, crachá, mandíbula, braços, dedos
-    com garras e pernas). Segue o jogador com a cabeça e possui animação idle.
-  - Manequim / Avatar do Jogador (`src/characters/mannequin.js`):
-    Boneco de 1,75m usado tanto para comparação de escala no Modo Inspeção
-    quanto para representar o corpo do jogador na visão da Câmera 2 (CCTV).
+[B] CÂMERAS, PROJEÇÃO PERSPECTIVA E ILUMINAÇÃO (src/main.js)
+  - Duas Posições de Câmera Fixas (`Tecla C` ou `1` e `2`):
+      1. Câmera 1 (`camera`): 1ª pessoa, nos olhos do jogador (1,65 m).
+      2. Câmera 2 (`cam2`): câmera externa que acompanha o jogador por trás e
+         por cima (3ª pessoa), mostrando o avatar; um raio contra as paredes
+         impede que ela atravesse o cenário.
+      * Opcionalmente, a `Tecla V` permite girar uma câmera livre (`OrbitControls`)
+        com o mouse ao redor da cena estática.
+  - Projeção Perspectiva e Matriz MVP (`src/main.js`):
+      - Uso de `THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.05, 120)`
+        e função `calcularMVP(obj, camAtiva)` que multiplica explicitamente
+        `Projection * View * Model`.
+  - Iluminação de Phong e Duas Fontes de Luz Controláveis (`Teclas F e L`):
+      - Aplicação de `THREE.MeshPhongMaterial` nas malhas da cena.
+      - Fonte de Luz 1 (`Tecla F`): Lanterna do personagem (`SpotLight` com sombra).
+      - Fonte de Luz 2 (`Tecla L`): Luminárias do teto (`PointLight`s controladas
+        por `level.setLights`).
 
-[C] JOGABILIDADE, CÂMERAS, PIPELINE MVP E ILUMINAÇÃO (src/main.js e src/materials.js)
-  - Controle em 1ª pessoa (`src/player.js`) com WASD, corrida (Shift), balanço
-    de cabeça (head bobbing) e colisão circular deslizante contra paredes/objetos.
-  - Som ambiente procedural (`src/audio.js`) via Web Audio API (zumbido 60Hz/120Hz).
-  - Sistema de Múltiplas Câmeras (Entrega 3):
-      1. Câmera 1 (1ª Pessoa - visão dos olhos do jogador a 1,65m).
-      2. Câmera 2 (CCTV de Segurança no Teto a 2,72m - alternada na Tecla C),
-         que seleciona automaticamente a câmera do corredor atual com visão
-         livre para o jogador e recalcula a Matriz View (`lookAt`).
-      3. Modo Inspeção Orbital (`OrbitControls` nas teclas V, 1, 2, 3) com
-         medidas reais em metros e anti-oclusão de parede.
-  - Pipeline MVP e Projeção Perspectiva (Entrega 3):
-      - Cálculo explícito das matrizes Model (M), View (V), Projection (P) e
-        composta MVP = P * V * M em `computeMVPForObject()`.
-      - Ajuste dinâmico do FOV da projeção perspectiva nas teclas `[` e `]`.
-      - Painel Técnico em tempo real no HUD (`Tecla T`) mostrando as matrizes
-        4x4 View, Projection e MVP ao vivo.
-  - Iluminação de Phong e Controle Individual de Luzes (Entrega 3):
-      - `src/materials.js`: Aplica `THREE.MeshPhongMaterial` (separando Luz
-        Ambiente, Luz Difusa de Lambert e Brilho Especular de Blinn-Phong) com
-        alternância em tempo real para PBR (`MeshStandardMaterial`) na `Tecla N`.
-      - Controle individual de 3 grupos de luzes:
-          * Tecla F: Luz 1 — Lanterna Tática (`SpotLight` com sombra dinâmica).
-          * Tecla L: Luz 2 — Luminárias Fluorescentes do Teto (`10x PointLight`).
-          * Tecla K: Luz 3 — Iluminação Ambiente (`HemisphereLight`).
-  - Menu de Pausa (`ESC`) e `JOGAR.html` sincronizado:
-      - Ao apertar `ESC` durante o jogo, o menu exibe a lista completa e
-        organizada de todos os comandos/atalhos disponíveis.
+[C] TEXTURAS E MATERIAIS (Entrega 4)
+  - 13 imagens PNG em `assets/textures/`, geradas pelo script
+    `tools/gerar_texturas.py` (Python + Pillow + NumPy) e carregadas com
+    `THREE.TextureLoader` em `src/world/textures.js`:
+      * Cenário: papel_parede, carpete, forro_teto, papelao, placa_piso_molhado,
+        rotulo_agua, brilho.
+      * Personagens: pele_espreitador, osso, cracha (Espreitador),
+        pelagem_cachorro (Cachorro), tecido_jogador (avatar do jogador).
+      * Teste de mapeamento: grade_uv (casas A1…H8, cor cresce com u e v).
+  - As texturas que se repetem são "tileable" (sem emenda ao repetir).
+  - Repetição em metros reais: `repetirPorTamanho()` (`src/textures/uv.js`)
+    dá a cada peça do Espreitador e do avatar o seu próprio `repeat`
+    (volta e comprimento da peça ÷ tamanho de uma repetição).
+  - Cachorro: o UV que veio do Blender estava embaralhado, então o corpo e as
+    orelhas ganham UVs novas por projeção cúbica (`boxProjectUV`). A pelagem
+    é multiplicada pelas cores por vértice (o rajado original continua).
+  - Relevo (bumpMap) no carpete, papel de parede, pele e pelagem: a lanterna
+    e as luzes do teto realçam a textura (materiais Phong da Entrega 3).
+  - Tecla T: liga/desliga texturas · Tecla U: grade de teste UV no lugar
+    das texturas · Tecla G: painel com o mapa UV de cada modelo
+    (`src/textures/uvPanel.js`).
+  - `tools/build.mjs` embute o .glb e as 13 imagens (base64) no `JOGAR.html`.
+
+[D] JOGABILIDADE, INTERAÇÃO E PONTUAÇÃO (Entrega 5, `src/game/`)
+  - Objetivo: pegar os 5 sorvetes de pistache e sair pela porta de SAÍDA
+    (salão sudeste). No 4º sorvete o chefe final (Espreitador) sai do chão
+    e caça o jogador; com os 5 a porta destranca.
+  - Controles: WASD + mouse, Shift corre (fôlego), Espaço pula, E pega/abre,
+    Q ou botão direito = flash, F lanterna, C câmera, R reinicia, Esc pausa.
+  - Regras (`src/game/game.js`): 3 vidas; inimigo encosta = perde vida e
+    volta ao início; lanterna gasta 1%/s, flash gasta 20% e atordoa os
+    inimigos no cone de luz (4 s Cachorro, 3 s Espreitador); pilha recarrega
+    45%.
+  - Pontos: sorvete +100, pilha +25, atordoar +50/+75, perder vida -150;
+    na saída +500, +200 por vida e +2 por segundo abaixo de 5 min.
+  - HUD (`src/game/hud.js` + `index.html`): pontos, sorvetes, vidas, tempo,
+    barras de bateria e fôlego, aviso de interação, mensagens, telas de
+    vitória e de derrota com a conta dos pontos.
 
 --------------------------------------------------------------------------------
 2. HISTÓRICO DETALHADO DE COMMITS E ATUALIZAÇÕES
 --------------------------------------------------------------------------------
 
 [COMMIT 1] — 8f4ea30 (04/11/2026)
-  Autor: Douglas Rosa (co-autoria Claude Opus)
+  Autor: Douglas Rosa
   Mensagem: "Entrega 1: cena Backrooms, Cachorro e Espreitador"
-  O que foi incluído:
-    - Criação da estrutura base do projeto e motor em Three.js r186 local (`libs/`).
-    - Implementação do mapa (`src/world/map.js`), gerador do cenário Backrooms
-      (`src/world/backrooms.js`), objetos (`src/world/props.js`) e texturas
-      procedurais (`src/world/textures.js`).
-    - Adição do modelo `assets/models/cachorro.glb`, animação (`src/characters/dog.js`)
-      e IA de perseguição por BFS (`src/chaser.js`).
-    - Modelagem hierárquica do Espreitador (`src/characters/stalker.js`) e do
-      manequim de escala (`src/characters/mannequin.js`).
-    - Empacotador standalone (`tools/build.mjs` -> `JOGAR.html`) e scripts de
-      servidor local (`servidor.py`, `iniciar.bat`, `iniciar.sh`).
-    - Materiais da Entrega 1 (`docs/relatorio_entrega1.pdf`, `docs/video_demo.mp4`
-      e 10 capturas em `docs/prints/`).
 
 [COMMIT 2] — ff81f78 (05/11/2026)
-  Autor: Leonardo José de Castro (castro-leonardo)
+  Autor: Leonardo José de Castro
   Mensagem: "docs: adiciona Agents.md com contexto completo do projeto para agentes de IA"
+
+[COMMITS 3 e 4 na main] — f6768f9 / 5da00cd (05/11/2026)
+  Autor: Leonardo José de Castro
   O que foi incluído:
-    - Criação do guia `Agents.md` na raiz do repositório documentando toda a
-      arquitetura técnica, regras de ouro (escala métrica, zero CDN, não editar
-      `JOGAR.html` à mão, preservação do `window.app`), estrutura de pastas e
-      fluxo de build para que qualquer agente de IA trabalhe com contexto total.
+    - Versão interativa na branch `main` e criação do `HISTORICO_ATUALIZACOES.txt`.
 
-[COMMIT 3] — f6768f9 (05/11/2026)
-  Autor: Leonardo José de Castro (castro-leonardo)
-  Mensagem: "feat(entrega3): pipeline MVP, camera CCTV, iluminacao Phong e HISTORICO_ATUALIZACOES.txt"
-  O que foi incluído / modificado:
-    - `src/materials.js` (NOVO): Implementação do Modelo de Iluminação de Phong
-      (`THREE.MeshPhongMaterial` com componentes Ambiente, Difusa e Especular
-      calibradas por material) e alternância em tempo real Phong <-> PBR (`Tecla N`).
-    - `src/main.js` (ATUALIZADO):
-      * Cálculo explícito da matriz `MVP = P * V * M` e projeção para coordenadas
-        NDC e tela 2D (`computeMVPForObject`).
-      * Adição da Câmera 2 (`camCCTV` — Câmera de Segurança no Teto a 2,72m) com
-        alternância via `Tecla C` e modelo 3D físico da câmera no teto.
-      * Controle de FOV da Matriz de Projeção Perspectiva (`Teclas [` e `]`).
-      * Painel Técnico da Entrega 3 (`Tecla T`) exibindo status de câmeras,
-        luzes, modelo de iluminação e as matrizes 4x4 View, Projection e MVP.
-    - `src/world/backrooms.js` (ATUALIZADO):
-      * Controle individual da Luz 2 (Luminárias do Teto — `setCeilingLights`)
-        acionado pela `Tecla L`, apagando/acendendo as 10 `PointLight`s e os
-        painéis emissivos do forro.
-      * Mapeamento dos nós abertos de teto (`cctvNodes`) para a Câmera 2 (CCTV).
-    - `src/characters/mannequin.js` (ATUALIZADO):
-      * Suporte ao avatar 3D do jogador (`playerAvatar`), visível quando a
-        Câmera 2 (CCTV) está ativa.
-    - `index.html` (ATUALIZADO):
-      * Novos estilos e marcação do `#tech-panel`, efeito visual de monitor CCTV
-        e atualização da lista de atalhos no menu e barra inferior.
-    - `docs/relatorio_entrega3.md` (NOVO):
-      * Texto base completo do Relatório Técnico da Entrega 3 explicando a
-        evolução arquitetural, a matemática da matriz MVP, câmeras e Phong.
-    - `HISTORICO_ATUALIZACOES.txt` (NOVO) e atualização do `Agents.md`:
-      * Criação deste registro de histórico para o grupo e adição de regra
-        automática no `Agents.md` para que futuras alterações sempre atualizem
-        este arquivo `.txt`.
+[COMMIT 5 na branch `entrega-3-simples`] — 92b078e (05/11/2026)
+  Autor: Leonardo José de Castro
+  Mensagem: "Entrega 3 (versao simples): 2 cameras (C) e 2 fontes de luz (F e L)"
 
-[ATUALIZAÇÃO — TELA ESC DE ATALHOS E BUILD JOGAR.HTML] — (05/11/2026)
-  Autor: Leonardo José de Castro (castro-leonardo)
-  Arquivos modificados: `index.html`, `tools/build.mjs`, `JOGAR.html`, `HISTORICO_ATUALIZACOES.txt`
+[ATUALIZAÇÃO — MODO VISUALIZAÇÃO ESTÁTICA NA `entrega-3-simples`] — (05/11/2026)
+  Autor: Leonardo José de Castro
+  Arquivos modificados: `src/main.js`, `src/world/backrooms.js`, `index.html`,
+  `JOGAR.html`, `docs/relatorio_entrega3.md`, `HISTORICO_ATUALIZACOES.txt`
   O que foi incluído / modificado:
-    - `index.html`: Detalhamento completo e individual de todos os comandos/atalhos
-      possíveis na tela de menu que aparece ao pressionar `ESC` (`WASD`, `Shift`,
-      `C`, `[ e ]`, `F`, `L`, `K`, `N`, `T`, `V`, `1 2 3`, `H`, `M`, `P`, `Esc`).
-    - `tools/build.mjs`: Adicionado fallback nativo em Node.js (zero dependências)
-      para que `npm run build` (`node tools/build.mjs`) funcione e atualize o
-      `JOGAR.html` mesmo sem `esbuild` instalado em `node_modules`.
-    - `JOGAR.html`: Regerado e sincronizado com todas as novidades da Entrega 3
-      e com a nova tela de comandos no `ESC`.
+    - Cena 3D transformada em visualização 100% estática (sem animações de
+      perseguição, respiração ou piscada de luzes), ideal para demonstrar os
+      requisitos da Entrega 3.
+    - Personagem parado no corredor sendo visto pelas duas câmeras fixas (`Tecla C`
+      ou `1` e `2`: Visão 1ª Pessoa e Visão da Câmera Externa), enquadrando ao
+      mesmo tempo o Cachorro (próximo), o Item (médio) e o Espreitador (distante)
+      para evidenciar a Projeção Perspectiva.
+    - Controle individual das 2 fontes de luz (`Tecla F` para Lanterna e `Tecla L`
+      para Luminárias do Teto) e `Tecla V` para girar com o mouse se desejar.
+
+[ENTREGA 4 — TEXTURAS E MATERIAIS na branch `entrega-4-texturas`] — (12/11/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `tools/gerar_texturas.py`, `assets/textures/*.png` (13),
+  `src/textures/texture_assets.js`, `src/textures/uv.js`,
+  `src/textures/uvPanel.js`, `docs/uv/` (mapas UV em imagem),
+  `docs/entrega4/` (relatório em LaTeX/PDF, figuras e vídeo da entrega)
+  Arquivos modificados: `src/world/textures.js`, `src/world/backrooms.js`,
+  `src/world/props.js`, `src/characters/stalker.js`, `src/characters/dog.js`,
+  `src/characters/mannequin.js`, `src/main.js`, `index.html`, `tools/build.mjs`,
+  `JOGAR.html`, `README.md`, `Agents.md`, `HISTORICO_ATUALIZACOES.txt`
+  O que foi incluído / modificado:
+    - Todas as texturas viraram arquivos PNG (antes eram desenhadas em canvas
+      durante a execução) e foram criadas texturas para os personagens:
+      pele e osso no Espreitador, crachá com foto, pelagem no Cachorro e
+      tecido no avatar do jogador.
+    - UVs novas no Cachorro (projeção cúbica) e repetição proporcional ao
+      tamanho de cada peça, para a textura não esticar nem encolher.
+    - Teclas T, U e G para comparar com/sem textura, ver a grade UV e o
+      painel de coordenadas UV. As câmeras (C, 1, 2, V) e as luzes (F, L)
+      da Entrega 3 continuam iguais.
+    - Build simplificado: agora usa só o esbuild (`npm install` uma vez);
+      o empacotador alternativo tinha a lista de arquivos fixa e não
+      enxergaria os módulos novos.
+
+[ENTREGA 5 — JOGABILIDADE na branch `entrega-5-jogabilidade`] — (19/11/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `src/game/game.js`, `src/game/hud.js`,
+  `src/game/objects.js`, `src/game/sfx.js`, `docs/entrega5/` (vídeo)
+  Arquivos modificados: `src/main.js`, `src/player.js`, `src/chaser.js`,
+  `src/world/map.js`, `src/world/backrooms.js`, `src/characters/stalker.js`,
+  `src/characters/dog.js`, `index.html`, `JOGAR.html`, `README.md`,
+  `Agents.md`, `HISTORICO_ATUALIZACOES.txt`
+  O que foi incluído / modificado:
+    - O jogo voltou a ser jogável: andar, correr com fôlego, pular, pegar
+      itens, flash da lanterna, inimigos perseguindo, vidas e pontuação.
+    - Planta com 5 itens, 3 pilhas e a porta de saída; a cadeira tombada
+      e a placa de piso molhado têm altura e dá para pular por cima.
+    - Espreitador anda (ciclo de passos) quando persegue; Cachorro e
+      Espreitador tremem quando atordoados.
+    - Câmera 2 agora segue o jogador (3ª pessoa) em vez de ficar parada.
+    - Menu com objetivo, tabela de pontos e controles; telas de vitória e
+      derrota; tecla R reinicia.
+
+[ENTREGA 5 — AJUSTES: CHEFE FINAL, SORVETES E 60 FPS] — (19/11/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `assets/textures/sorvete_pistache.png`,
+  `assets/textures/casquinha.png`
+  Arquivos removidos: `assets/textures/rotulo_agua.png`
+  Arquivos modificados: `src/game/game.js`, `src/game/hud.js`, `src/main.js`,
+  `src/chaser.js`, `src/world/props.js`, `src/world/backrooms.js`,
+  `src/world/map.js`, `src/world/textures.js`, `src/textures/texture_assets.js`,
+  `tools/gerar_texturas.py`, `index.html`, `JOGAR.html`, docs
+  O que foi incluído / modificado:
+    - O Espreitador virou o chefe final: fica escondido e surge do chão
+      quando o jogador pega o 4º item, num corredor à vista, e caça o jogador.
+    - As garrafas de Água de Amêndoa viraram sorvetes de pistache (modelo e
+      2 texturas novas); o último sorvete ficou perto da saída.
+    - Desempenho: 5 luzes do teto reaproveitadas no lugar de 11, resolução
+      dinâmica, lanterna sem recompilar shaders, paredes fora do mapa de
+      sombra e HUD que só atualiza o que muda.
+    - A pontuação não fica mais negativa.
 
 --------------------------------------------------------------------------------
-3. COMO TESTAR AS NOVIDADES NO SEU COMPUTADOR
+3. COMO TESTAR (BRANCH entrega-5-jogabilidade)
 --------------------------------------------------------------------------------
-1. Atualize sua branch local:
-     git pull
-2. Você pode abrir o `JOGAR.html` direto com dois cliques no navegador, OU rodar
-   o servidor local na pasta do projeto:
-     python servidor.py
-   (e abrir http://localhost:8000 no navegador, ou usar a extensão Live Server).
-3. Atalhos principais durante o jogo (também visíveis ao apertar ESC):
-   - [WASD + Shift] : Andar e correr
-   - [C]            : Alternar Câmera 1 (1ª Pessoa) <-> Câmera 2 (CCTV no Teto)
-   - [ e ]          : Diminuir / Aumentar FOV da Projeção Perspectiva
-   - [F]            : Ligar / Desligar Luz 1 (Lanterna SpotLight)
-   - [L]            : Ligar / Desligar Luz 2 (Luminárias do Teto PointLights)
-   - [K]            : Ligar / Desligar Luz 3 (Luz Ambiente HemisphereLight)
-   - [N]            : Alternar Sombreamento Phong <-> PBR
-   - [T]            : Mostrar / Ocultar Painel Técnico com Matrizes View, Projection e MVP
-   - [V] e [1,2,3]  : Modo Inspeção Orbital dos modelos 3D
-   - [H] / [M] / [P]: Helpers (eixos/caixas) / Som ambiente / Captura de tela (.png)
-   - [Esc]          : Pausa o jogo e exibe a lista completa de comandos
+1. Abra o `JOGAR.html` com dois cliques OU rode `python servidor.py`.
+2. Clique em Jogar (o mouse fica preso; Esc pausa).
+3. Atalhos:
+   - [W][A][S][D] + mouse : andar e olhar · [Shift] correr · [Espaço] pular
+   - [E]              : Pegar sorvete/pilha ou abrir a porta de saída
+   - [Q] / botão dir. : Flash da lanterna (atordoa inimigos)
+   - [R]              : Reiniciar a partida
+   - [C] ou [1] / [2] : Alternar entre Câmera 1 (1ª Pessoa) e Câmera 2 (Externa)
+   - [F]              : Ligar / Desligar Fonte de Luz 1 (Lanterna)
+   - [L]              : Ligar / Desligar Fonte de Luz 2 (Luminárias do Teto)
+   - [V]              : Câmera livre no mouse (OrbitControls, pausa o jogo)
+   - [T] / [U] / [G]  : Texturas / Grade UV / Mapa UV (Entrega 4)
+   - [M] / [H] / [P]  : Som / Eixos e grade / Salvar print (.png)
 ================================================================================

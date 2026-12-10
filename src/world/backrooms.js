@@ -1,27 +1,28 @@
 // Monta o nível "Backrooms" a partir da planta em map.js:
 // chão, teto, paredes, rodapés, luminárias, luzes, pilares e obstáculos.
+// Entrega 5: 5 sorvetes de pistache (I), pilhas (b) e a porta de saída (E) vêm da planta; obstáculos baixos
+// (cadeira tombada e placa) têm altura `h` na colisão, então o jogador pode pular por cima deles.
 import * as THREE from 'three';
 import { CELL, WALL_H, COLS, ROWS, cellCenter, forEachCell } from './map.js';
-import { wallpaperTexture, carpetTexture, ceilingTexture, rng } from './textures.js';
-import { createOfficeChair, createBoxStack, createWetSign, createAlmondWater } from './props.js';
+import { wallpaperTexture, carpetTexture, ceilingTexture, texture, rng } from './textures.js';
+import { createOfficeChair, createBoxStack, createWetSign, createPistachioIceCream } from './props.js';
 
-// Células que recebem uma luz pontual de verdade (as demais luminárias só "brilham")
+// Células que recebem uma luz pontual de verdade (Fonte de Luz 2 — Luminárias do Teto)
 const LIGHT_CELLS = [
-  [2, 1], [1, 4], [7, 5], [8, 7], [3, 9], [11, 3], [13, 1], [10, 11], [13, 12], [6, 13],
+  [1, 2], [1, 4], [2, 1], [7, 5], [8, 7], [3, 9], [11, 3], [13, 1], [10, 11], [13, 12], [6, 13],
 ];
-const FLICKER_CELLS = ['7,5', '6,13'];
 
 export function buildWorld(scene) {
-  const colliders = [];   // caixas (AABB) no plano XZ usadas na colisão do jogador
-  const occluders = [];   // malhas que bloqueiam a câmera do modo inspeção e linha de visão CCTV
-  const props = [];       // objetos do cenário (para os helpers de eixos)
-  const updaters = [];
+  const colliders = [];
+  const occluders = [];
+  const props = [];
   const r = rng(5);
 
-  const addBox = (minX, maxX, minZ, maxZ) => colliders.push({ minX, maxX, minZ, maxZ });
-  const addFromObject = (obj, pad = 0) => {
+  // h = altura do obstáculo (Infinity = não dá para pular por cima)
+  const addBox = (minX, maxX, minZ, maxZ, h = Infinity) => colliders.push({ minX, maxX, minZ, maxZ, h });
+  const addFromObject = (obj, pad = 0, h = Infinity) => {
     const b = new THREE.Box3().setFromObject(obj);
-    addBox(b.min.x - pad, b.max.x + pad, b.min.z - pad, b.max.z + pad);
+    addBox(b.min.x - pad, b.max.x + pad, b.min.z - pad, b.max.z + pad, h);
   };
 
   const W = COLS * CELL, D = ROWS * CELL;
@@ -30,11 +31,12 @@ export function buildWorld(scene) {
   scene.add(world);
 
   // ---------- chão ----------
+  // carpete.png: 1 repetição a cada 2 m (PlaneGeometry: UV de 0 a 1 no chão inteiro × repeat 24)
   const carpet = carpetTexture();
   carpet.repeat.set(W / 2, D / 2);
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(W, D),
-    new THREE.MeshStandardMaterial({ map: carpet, roughness: 0.85 }),
+    new THREE.MeshStandardMaterial({ map: carpet, bumpMap: texture('carpete', { cor: false, repeat: [W / 2, D / 2] }), bumpScale: 2, roughness: 1 }),
   );
   floor.name = 'Chão';
   floor.rotation.x = -Math.PI / 2;
@@ -42,6 +44,7 @@ export function buildWorld(scene) {
   world.add(floor);
 
   // ---------- teto ----------
+  // forro_teto.png: uma placa de forro de 0,6 m por repetição
   const ceilTex = ceilingTexture();
   ceilTex.repeat.set(W / 0.6, D / 0.6);
   const ceiling = new THREE.Mesh(
@@ -57,17 +60,18 @@ export function buildWorld(scene) {
   const wallCells = [], openCells = [];
   forEachCell((ch, col, row) => (ch === '#' ? wallCells : openCells).push({ ch, col, row }));
 
+  // papel_parede.png: 1 repetição a cada 1,5 m. Cada face da caixa (3 × 3 m) tem UV de 0 a 1, então repeat = 2 × 2
   const wallTex = wallpaperTexture();
   wallTex.repeat.set(CELL / 1.5, WALL_H / 1.5);
   const walls = new THREE.InstancedMesh(
     new THREE.BoxGeometry(CELL, WALL_H, CELL),
-    new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.82 }),
+    new THREE.MeshStandardMaterial({ map: wallTex, bumpMap: texture('papel_parede', { cor: false, repeat: [CELL / 1.5, WALL_H / 1.5] }), bumpScale: 0.6, roughness: 0.9 }),
     wallCells.length,
   );
   walls.name = 'Paredes';
   const boards = new THREE.InstancedMesh(
     new THREE.BoxGeometry(CELL + 0.03, 0.12, CELL + 0.03),
-    new THREE.MeshStandardMaterial({ color: 0x6b5a2c, roughness: 0.65 }),
+    new THREE.MeshStandardMaterial({ color: 0x6b5a2c, roughness: 0.7 }),
     wallCells.length,
   );
   boards.name = 'Rodapés';
@@ -78,7 +82,9 @@ export function buildWorld(scene) {
     boards.setMatrixAt(i, m.makeTranslation(c.x, 0.06, c.z));
     addBox(c.x - CELL / 2, c.x + CELL / 2, c.z - CELL / 2, c.z + CELL / 2);
   });
-  walls.castShadow = walls.receiveShadow = true;
+  // as paredes recebem sombra, mas não projetam: a lanterna sai da cabeça do jogador e a sombra das
+  // paredes nunca aparece; tirar as ~110 caixas do mapa de sombra economiza um desenho inteiro por quadro
+  walls.receiveShadow = true;
   boards.receiveShadow = true;
   walls.computeBoundingSphere();
   world.add(walls, boards);
@@ -93,48 +99,72 @@ export function buildWorld(scene) {
   );
   panels.name = 'Luminárias';
   const panelIndex = new Map();
-  const panelBaseColors = [];
-  const white = new THREE.Color(0xfffbe6), dead = new THREE.Color(0x28261f);
+  const white = new THREE.Color(0xfffbe6), dead = new THREE.Color(0x3a3830);
   panelCells.forEach(({ col, row }, i) => {
     const c = cellCenter(col, row);
     panels.setMatrixAt(i, m.makeTranslation(c.x, WALL_H - 0.02, c.z));
-    const broken = r() < 0.12;
-    const baseCol = broken ? dead : white;
-    panels.setColorAt(i, baseCol);
-    panelBaseColors.push(baseCol);
+    panels.setColorAt(i, white);
     panelIndex.set(`${col},${row}`, i);
   });
   world.add(panels);
 
-  // ---------- luzes pontuais do teto (Luz 2 da Entrega 3 — algumas piscam) ----------
-  const lights = [];
-  let ceilingLightsOn = true;
-  for (const [col, row] of LIGHT_CELLS) {
-    const key = `${col},${row}`;
-    const p = cellCenter(col, row, WALL_H - 0.25);
-    const light = new THREE.PointLight(0xfff0c8, 9, 11, 2);
-    light.name = `PointLight_Teto_${col}_${row}`;
-    light.position.copy(p);
+  // ---------- luzes pontuais do teto (Fonte de Luz 2) ----------
+  // Desempenho (Entrega 5): cada PointLight entra no cálculo de TODOS os pixels da tela, então 11 luzes
+  // derrubavam o FPS. Agora há só POOL luzes de verdade, que a cada quadro ocupam as luminárias de
+  // LIGHT_CELLS mais próximas do jogador (as distantes quase não contribuem: alcance de 12 m + névoa).
+  // Quando uma luz muda de luminária, ela some e reaparece suavemente (fade de 0,35 s).
+  // Ligar/desligar mexe só na intensidade: mudar o número de luzes faria o three.js recompilar os shaders.
+  const POOL = 5, INTENSIDADE = 10;
+  const spots = LIGHT_CELLS.map(([col, row]) => cellCenter(col, row, WALL_H - 0.25));
+  const pool = [];
+  for (let i = 0; i < POOL; i++) {
+    const light = new THREE.PointLight(0xfff0c8, 0, 12, 2);
+    light.position.copy(spots[i]);
     world.add(light);
-    const idx = panelIndex.get(key);
-    if (idx !== undefined) {
-      panels.setColorAt(idx, white);
-      panelBaseColors[idx] = white;
-    }
-    lights.push({ light, idx, base: light.intensity, flicker: FLICKER_CELLS.includes(key), seed: r() * 10 });
+    pool.push({ light, spot: -1, k: 0 });
   }
+  let lightsOn = true;
   panels.instanceColor.needsUpdate = true;
+
+  const ordem = spots.map((_, i) => i);
+  function updateLights(dt, pos) {
+    ordem.sort((a, b) => spots[a].distanceToSquared(pos) - spots[b].distanceToSquared(pos));
+    const quero = new Set(ordem.slice(0, POOL));
+    for (const L of pool) if (L.spot >= 0 && !quero.has(L.spot)) L.spot = -1 - L.spot;   // marcada para sair
+    for (const idx of quero) {
+      if (pool.some((L) => L.spot === idx)) continue;
+      const livre = pool.find((L) => L.spot < 0 && L.k <= 0.001) || pool.find((L) => L.spot < 0);
+      if (!livre) break;
+      livre.spot = idx;
+      if (livre.k > 0.001) livre.k = 0;              // reaproveitada antes de apagar: troca direto
+      livre.light.position.copy(spots[idx]);
+    }
+    for (const L of pool) {
+      const alvo = L.spot >= 0 && lightsOn ? 1 : 0;
+      L.k += Math.sign(alvo - L.k) * Math.min(Math.abs(alvo - L.k), dt / 0.35);
+      L.light.intensity = INTENSIDADE * L.k;
+    }
+  }
+
+  // Liga/desliga as luzes do teto (tecla L e o pisca-pisca do chefe)
+  function setLights(on) {
+    if (on === lightsOn) return;
+    lightsOn = on;
+    for (let i = 0; i < panelCells.length; i++) panels.setColorAt(i, on ? white : dead);
+    panels.instanceColor.needsUpdate = true;
+    for (const L of pool) { L.k = on ? 1 : 0; L.light.intensity = on && L.spot >= 0 ? INTENSIDADE : 0; }
+  }
 
   // ---------- pilares e obstáculos ----------
   const pillarTex = wallpaperTexture();
   pillarTex.repeat.set(0.7 / 1.5, WALL_H / 1.5);
-  const pillarMat = new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.85 });
+  const pillarMat = new THREE.MeshStandardMaterial({ map: pillarTex, roughness: 0.9 });
   const pillarGeo = new THREE.BoxGeometry(0.7, WALL_H, 0.7);
   let chairCount = 0;
 
   for (const { ch, col, row } of openCells) {
     const c = cellCenter(col, row);
-    let obj = null;
+    let obj = null, h = Infinity;
     if (ch === 'C') {
       obj = new THREE.Mesh(pillarGeo, pillarMat);
       obj.name = 'Pilar';
@@ -145,7 +175,9 @@ export function buildWorld(scene) {
       obj.add(board);
       occluders.push(obj);
     } else if (ch === 'o') {
-      obj = createOfficeChair({ fallen: chairCount++ === 0 });
+      const fallen = chairCount++ === 0;
+      obj = createOfficeChair({ fallen });
+      if (fallen) h = 0.55;                       // tombada: baixa o bastante para pular
       obj.position.set(c.x + (r() - 0.5) * 1.2, 0, c.z + (r() - 0.5) * 1.2);
       obj.rotation.y = r() * Math.PI * 2;
     } else if (ch === 'x') {
@@ -154,71 +186,43 @@ export function buildWorld(scene) {
       obj.rotation.y = r() * Math.PI;
     } else if (ch === 'w') {
       obj = createWetSign();
+      h = 0.62;
       obj.position.set(c.x - 0.5, 0, c.z + 0.4);
       obj.rotation.y = r() * Math.PI;
     }
     if (obj) {
       world.add(obj);
       obj.updateMatrixWorld(true);
-      addFromObject(obj, ch === 'w' ? 0.05 : 0);
+      addFromObject(obj, ch === 'w' ? 0.05 : 0, h);
       props.push(obj);
     }
   }
 
-  // ---------- item coletável ----------
-  const item = createAlmondWater();
-  forEachCell((ch, col, row) => { if (ch === 'I') item.position.copy(cellCenter(col, row)); });
-  world.add(item);
-  updaters.push((t) => item.userData.update(t));
+  // ---------- itens coletáveis: um sorvete de pistache em cada célula 'I' ----------
+  const items = [];
+  forEachCell((ch, col, row) => {
+    if (ch !== 'I') return;
+    const it = createPistachioIceCream();
+    it.position.copy(cellCenter(col, row));
+    it.userData.cell = { col, row };
+    world.add(it);
+    items.push(it);
+  });
+  const item = items[0];                          // o primeiro sorvete é o usado no painel UV
 
-  // Permite ativar/desativar individualmente as Luminárias do Teto (Luz 2 — Tecla L)
-  function setCeilingLights(on) {
-    ceilingLightsOn = Boolean(on);
-    for (let i = 0; i < panelCells.length; i++) {
-      panels.setColorAt(i, ceilingLightsOn ? panelBaseColors[i] : dead);
-    }
-    for (const L of lights) {
-      L.light.visible = ceilingLightsOn;
-      L.light.intensity = ceilingLightsOn ? L.base : 0;
-    }
-    panels.instanceColor.needsUpdate = true;
-  }
-
-  const tmpColor = new THREE.Color();
-  updaters.push((t) => {
-    if (!ceilingLightsOn) return;
-    let changed = false;
-    for (const L of lights) {
-      if (!L.flicker) continue;
-      const tt = t + L.seed;
-      const buzz = Math.sin(tt * 23) * Math.sin(tt * 7.3 + 1) * Math.sin(tt * 3.1);
-      const blackout = tt % 7 > 6.2;
-      const k = blackout ? 0.03 : buzz < -0.3 ? 0.25 : 1;
-      L.light.intensity = L.base * k;
-      if (L.idx !== undefined) {
-        panels.setColorAt(L.idx, tmpColor.copy(white).multiplyScalar(0.15 + 0.85 * k));
-        changed = true;
-      }
-    }
-    if (changed) panels.instanceColor.needsUpdate = true;
+  // posições especiais da planta (P, D, B, E) e listas de células (b = pilhas)
+  const markers = {}, cells = { b: [], E: [] };
+  forEachCell((ch, col, row) => {
+    if ('PDBE'.includes(ch)) markers[ch] = cellCenter(col, row);
+    if (cells[ch]) cells[ch].push({ col, row, pos: cellCenter(col, row) });
   });
 
-  // posições especiais da planta
-  const markers = {};
-  forEachCell((ch, col, row) => { if ('PDB'.includes(ch)) markers[ch] = cellCenter(col, row); });
-
-  // nós abertos no teto para posicionamento da Câmera 2 (CCTV de Segurança)
-  const cctvNodes = openCells
-    .filter((c) => c.ch !== 'C')
-    .map(({ col, row }) => ({ col, row, pos: cellCenter(col, row, WALL_H - 0.28) }));
-
   return {
-    world, colliders, occluders, props, item, markers,
-    lights, cctvNodes,
-    setCeilingLights,
-    isCeilingLightsOn: () => ceilingLightsOn,
+    world, colliders, occluders, props, item, items, markers, cells, addBox,
+    setLights,
+    get lightsOn() { return lightsOn; },
     size: { W, D },
-    update: (t) => updaters.forEach((fn) => fn(t)),
+    update: updateLights,
     addFromObject,
   };
 }

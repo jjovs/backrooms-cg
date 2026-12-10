@@ -1,99 +1,56 @@
-// Gera o JOGAR.html: o jogo inteiro (código + three.js + modelo do cachorro) num único arquivo.
-// Funciona com `esbuild` (se instalado via `npm install`) ou com o empacotador nativo em Node.js (zero dependências).
+// Gera o JOGAR.html: o jogo inteiro (código + three.js + modelo do cachorro + texturas) num único arquivo,
+// que abre com dois cliques, sem servidor.
+// Uso: npm install   (só na primeira vez, instala o esbuild)
+//      npm run build
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-function getDogInlineCode() {
-  const b64 = fs.readFileSync(path.join(ROOT, 'assets/models/cachorro.glb')).toString('base64');
-  return `const _dogStr = atob('${b64}'); const _dogBytes = new Uint8Array(_dogStr.length);
-for (let i = 0; i < _dogStr.length; i++) _dogBytes[i] = _dogStr.charCodeAt(i);
-const DOG_GLB = _dogBytes.buffer;`;
+let esbuild;
+try {
+  esbuild = await import('esbuild');
+} catch {
+  console.error('esbuild não encontrado. Rode "npm install" na pasta do projeto e depois "npm run build".');
+  process.exit(1);
 }
 
-async function buildJsBundle() {
-  try {
-    const esbuild = await import('esbuild');
-    const resolveThree = {
-      name: 'three-local',
-      setup(b) {
-        b.onResolve({ filter: /^three$/ }, () => ({ path: path.join(ROOT, 'libs/three.module.js') }));
-        b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: path.join(ROOT, 'libs/addons', a.path.slice('three/addons/'.length)) }));
-        b.onLoad({ filter: /dog_asset\.js$/ }, () => ({ loader: 'js', contents: `export ${getDogInlineCode()}` }));
-      },
-    };
-    const out = await esbuild.build({
-      entryPoints: [path.join(ROOT, 'src/main.js')],
-      bundle: true, format: 'esm', minify: true, write: false, target: 'es2022',
-      plugins: [resolveThree], legalComments: 'none',
+// O navegador não deixa o WebGL ler arquivos abertos direto do disco (file://), então o modelo e as
+// imagens entram no HTML codificados em base64.
+const embutir = {
+  name: 'embutir-assets',
+  setup(b) {
+    b.onResolve({ filter: /^three$/ }, () => ({ path: path.join(ROOT, 'libs/three.module.js') }));
+    b.onResolve({ filter: /^three\/addons\// }, (a) => ({ path: path.join(ROOT, 'libs/addons', a.path.slice('three/addons/'.length)) }));
+
+    b.onLoad({ filter: /dog_asset\.js$/ }, () => {
+      const b64 = fs.readFileSync(path.join(ROOT, 'assets/models/cachorro.glb')).toString('base64');
+      return {
+        loader: 'js',
+        contents: `const s = atob('${b64}'); const u = new Uint8Array(s.length);
+for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+export const DOG_GLB = u.buffer;`,
+      };
     });
-    return out.outputFiles[0].text;
-  } catch {
-    // Fallback zero-dependências: preserva o bundle minificado do Three.js/addons já presente em JOGAR.html
-    // e empacota cada módulo de src/ em seu próprio escopo isolado (IIFE) para evitar colisão de nomes.
-    const existingHtml = fs.readFileSync(path.join(ROOT, 'JOGAR.html'), 'utf8');
-    const scriptStart = existingHtml.indexOf('<script type="module">');
-    let worldStart = existingHtml.indexOf('\n// --- Aliases Three.js e Addons ---\n', scriptStart);
-    if (worldStart < 0) worldStart = existingHtml.indexOf('var Lt=3,Ln=3,El=', scriptStart);
-    if (scriptStart < 0 || worldStart < 0) throw new Error('Prefixo Three.js não encontrado em JOGAR.html');
-    const threePrefix = existingHtml.slice(scriptStart + '<script type="module">'.length, worldStart);
 
-    const modules = [
-      'libs/addons/controls/PointerLockControls.js',
-      'src/world/map.js',
-      'src/world/textures.js',
-      'src/world/props.js',
-      'src/world/backrooms.js',
-      'src/characters/parts.js',
-      'src/characters/stalker.js',
-      'src/characters/dog.js',
-      'src/chaser.js',
-      'src/characters/mannequin.js',
-      'src/player.js',
-      'src/audio.js',
-      'src/materials.js',
-    ];
-
-    const wrapModule = (code) => {
-      const exported = [];
-      let body = code.replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
-      body = body.replace(/^\s*export\s+(?:async\s+)?(?:function|class|const|let|var)\s+([A-Za-z0-9_$]+)/gm, (m, name) => {
-        exported.push(name);
-        return m.replace(/^\s*export\s+/, '');
+    b.onLoad({ filter: /texture_assets\.js$/ }, () => {
+      const dir = path.join(ROOT, 'assets/textures');
+      const entries = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort().map((f) => {
+        const b64 = fs.readFileSync(path.join(dir, f)).toString('base64');
+        return `  ${JSON.stringify(f.replace(/\.png$/, ''))}: 'data:image/png;base64,${b64}'`;
       });
-      body = body.replace(/^\s*export\s*\{\s*([^}]+)\s*\};?\s*$/gm, (_, list) => {
-        list.split(',').map((s) => s.trim()).filter(Boolean).forEach((n) => exported.push(n));
-        return '';
-      });
-      return `const { ${exported.join(', ')} } = (() => {\n${body}\nreturn { ${exported.join(', ')} };\n})();`;
-    };
+      return { loader: 'js', contents: `export const TEXTURE_URLS = {\n${entries.join(',\n')}\n};` };
+    });
+  },
+};
 
-    const stripMain = (code) => code.replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '');
-
-    const parts = [
-      threePrefix,
-      '\n// --- Aliases Three.js e Addons ---\n',
-      'await (async () => {\n',
-      'const THREE = Nn;\nconst { Controls, Euler, EventDispatcher, Vector3 } = THREE;\nconst OrbitControls = Vu;\nconst GLTFLoader = Ku;\n',
-      getDogInlineCode(),
-    ];
-
-    for (const relPath of modules) {
-      const raw = fs.readFileSync(path.join(ROOT, relPath), 'utf8');
-      parts.push(`\n// --- ${relPath} ---\n` + wrapModule(raw));
-    }
-
-    const mainRaw = fs.readFileSync(path.join(ROOT, 'src/main.js'), 'utf8');
-    parts.push('\n// --- src/main.js ---\n' + stripMain(mainRaw));
-    parts.push('\n})();\n');
-
-    return parts.join('\n');
-  }
-}
-
-let js = (await buildJsBundle()).replace(/<\/script/gi, '<\\/script');
+const out = await esbuild.build({
+  entryPoints: [path.join(ROOT, 'src/main.js')],
+  bundle: true, format: 'esm', minify: true, write: false, target: 'es2022',
+  plugins: [embutir], legalComments: 'none',
+});
+const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
 let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 html = html.replace(/\s*<!-- three\.js vem junto[\s\S]*?<\/script>/, '');
