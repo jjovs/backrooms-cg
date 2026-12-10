@@ -118,7 +118,7 @@ def carpete():
 
 
 def forro_teto():
-    """Placa de forro mineral com furinhos e moldura metálica. 1 repetição = 0,6 m (uma placa)."""
+    """Placa de forro mineral com furinhos e moldura metálica. 1 repetição = 0,6 m (1a placa)."""
     S = 256
     rng = np.random.default_rng(7)
     a = tint(noise(S, 20, 8, 3), (200, 192, 160), (226, 219, 192))
