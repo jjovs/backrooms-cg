@@ -4,7 +4,7 @@ Jogo de terror em primeira pessoa inspirado nas *Backrooms*, feito em **Three.js
 
 **Grupo:** Douglas Vinícius Farias Rosa, Felipe do Carmo Alvarenga, Gabriel Fraga de Souza Ribeiro, João Pedro Uezu e Leonardo José de Castro.
 
-> **Situação:** esta branch (`entrega-5-jogabilidade`) tem a **Entrega 5 (jogabilidade, interação e pontuação)**: o jogo completo, com coleta de itens, inimigos, vidas, pontuação, vitória, derrota e reinício. Ela mantém as duas câmeras e as duas fontes de luz da Entrega 3 e as texturas da Entrega 4.
+> **Situação:** **versão final do projeto (Entrega Final, 10/12/2026)**. O jogo completo da Entrega 5 (coleta de itens, inimigos, vidas, pontuação, vitória, derrota e reinício), com as duas câmeras e as duas fontes de luz da Entrega 3, as texturas da Entrega 4 e um ajuste final de desempenho para a apresentação. Slides da apresentação: [`docs/entrega-final/slides_apresentacao_final.pdf`](docs/entrega-final/slides_apresentacao_final.pdf).
 
 ---
 
@@ -174,6 +174,21 @@ Confiram o enunciado da próxima entrega para saber o que é obrigatório; esta 
 - [ ] Sons posicionais 3D: latidos, passos e respiração
 - [ ] Mais salas e variedade no nível (por exemplo, geração procedural da planta)
 - [ ] Otimização: unir as geometrias estáticas do Espreitador para reduzir as chamadas de desenho
+
+---
+
+## Entrega Final: código e slides da apresentação
+
+- **Slides da apresentação final:** [`docs/entrega-final/slides_apresentacao_final.pdf`](docs/entrega-final/slides_apresentacao_final.pdf) (25 slides).
+- **Jogo:** `JOGAR.html` (abre com dois cliques) ou `python servidor.py`.
+- **Quem apresentou o quê:** João (o jogo, objetivo e controles), Gabriel (mapa, personagens, modelagem hierárquica e câmeras), Leo (iluminação Phong, fontes de luz e otimização), Felipe (texturas, coordenadas UV e bump mapping) e Douglas (regras, pontuação, inimigos, chefe final e fim de jogo).
+
+**Ajuste de desempenho para a apresentação** (o jogo ainda travava em notebooks com placa de vídeo integrada):
+- antialias (MSAA) desligado;
+- 3 luzes do teto reaproveitadas em vez de 5;
+- mapa de sombra da lanterna de 768 para 512 px;
+- a resolução dinâmica começa em 85% e pode descer até 50%;
+- se, já na resolução mínima, o FPS ficar abaixo de 45 por uns 2 s, a sombra da lanterna desliga sozinha; a tecla **K** liga e desliga a sombra.
 
 ---
 

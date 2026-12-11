@@ -9,7 +9,7 @@ NOTA PARA AGENTES DE IA: Este arquivo DEVE ser atualizado automaticamente sempre
 que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md).
 
 --------------------------------------------------------------------------------
-1. RESUMO DO QUE JÁ EXISTE NO PROJETO (BRANCH: entrega-5-jogabilidade)
+1. RESUMO DO QUE JÁ EXISTE NO PROJETO (VERSÃO FINAL, BRANCH: main)
 --------------------------------------------------------------------------------
 [A] CENÁRIO E MODELOS 3D ESTÁTICOS (src/world/ e src/characters/)
   - Labirinto 3D das Backrooms (48m x 48m, células de 3x3m, pé-direito de 3m)
@@ -178,8 +178,19 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
       sombra e HUD que só atualiza o que muda.
     - A pontuação não fica mais negativa.
 
+[ENTREGA FINAL — SLIDES E AJUSTE DE DESEMPENHO] — (10/12/2026)
+  Autor: Douglas Rosa (com Claude)
+  Arquivos criados: `docs/entrega-final/slides_apresentacao_final.pdf`
+  Arquivos modificados: `src/main.js`, `src/world/backrooms.js`, `index.html`,
+  `JOGAR.html`, `README.md`
+  O que foi incluído / modificado:
+    - Slides finais da apresentação (feitos pelo grupo no Canva).
+    - Desempenho: antialias desligado, 3 luzes do teto em vez de 5, sombra
+      da lanterna em 512 px, resolução dinâmica de 85% até 50% e sombra que
+      desliga sozinha se o FPS não passar de 45; tecla K liga/desliga a sombra.
+
 --------------------------------------------------------------------------------
-3. COMO TESTAR (BRANCH entrega-5-jogabilidade)
+3. COMO TESTAR (VERSÃO FINAL)
 --------------------------------------------------------------------------------
 1. Abra o `JOGAR.html` com dois cliques OU rode `python servidor.py`.
 2. Clique em Jogar (o mouse fica preso; Esc pausa).
@@ -194,4 +205,5 @@ que qualquer alteração ou novo commit for realizado no projeto (veja Agents.md
    - [V]              : Câmera livre no mouse (OrbitControls, pausa o jogo)
    - [T] / [U] / [G]  : Texturas / Grade UV / Mapa UV (Entrega 4)
    - [M] / [H] / [P]  : Som / Eixos e grade / Salvar print (.png)
+   - [K]              : Liga / Desliga a sombra da lanterna (desempenho)
 ================================================================================
