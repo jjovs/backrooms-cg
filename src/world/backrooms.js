@@ -114,7 +114,7 @@ export function buildWorld(scene) {
   // LIGHT_CELLS mais próximas do jogador (as distantes quase não contribuem: alcance de 12 m + névoa).
   // Quando uma luz muda de luminária, ela some e reaparece suavemente (fade de 0,35 s).
   // Ligar/desligar mexe só na intensidade: mudar o número de luzes faria o three.js recompilar os shaders.
-  const POOL = 5, INTENSIDADE = 10;
+  const POOL = 3, INTENSIDADE = 10;
   const spots = LIGHT_CELLS.map(([col, row]) => cellCenter(col, row, WALL_H - 0.25));
   const pool = [];
   for (let i = 0; i < POOL; i++) {

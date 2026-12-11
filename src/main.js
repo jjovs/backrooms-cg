@@ -25,10 +25,11 @@ import { Sfx } from './game/sfx.js';
 // Desempenho (Entrega 5): resolução de no máximo 1 pixel por pixel de tela (em telas de alta densidade
 // isso já corta até 4× o trabalho) e resolução dinâmica: se o FPS cair abaixo de ~50, a resolução
 // interna desce em degraus até 60%; quando sobra folga, ela volta a subir.
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// Modo apresentação: sem antialias (o MSAA pesa muito em placa de vídeo integrada).
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
 const RES_MAX = Math.min(devicePixelRatio, 1);
-let resEscala = 1;
-renderer.setPixelRatio(RES_MAX);
+let resEscala = 0.85;
+renderer.setPixelRatio(RES_MAX * resEscala);
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -60,7 +61,7 @@ const flashlight = new THREE.SpotLight(0xfff6e0, 32, 22, 0.5, 0.55, 1.5);
 flashlight.position.set(0.15, -0.15, 0);
 flashlight.target.position.set(0, -0.1, -1);
 flashlight.castShadow = true;
-flashlight.shadow.mapSize.set(768, 768);
+flashlight.shadow.mapSize.set(512, 512);
 flashlight.shadow.camera.near = 0.1;
 flashlight.shadow.camera.far = 22;
 flashlight.shadow.bias = -0.0005;
@@ -298,6 +299,7 @@ addEventListener('keydown', (e) => {
     case 'KeyU': modosTextura.alternarGradeUV(); painelUV.atualizar(); break;
     case 'KeyG': painelUV.proximo(); break;
     case 'KeyP': saveScreenshot(); break;
+    case 'KeyK': setSombra(!flashlight.castShadow); sombraAuto = false; break;
     case 'Escape':
       if (dragLook && mode === 'play') setMode('menu');
       else if (mode === 'inspect') setMode('menu');
@@ -340,18 +342,23 @@ function updateStats(dt) {
   frames = 0; hudTimer = 0;
   const p = player.position;
   if (!manual) ajustarResolucao(fps);
-  $('stats').textContent = `${fps} FPS · res ${Math.round(resEscala * 100)}% · ${usarCam2 ? 'Câmera 2 (externa)' : 'Câmera 1 (1ª pessoa)'} · (${f2(p.x)}, ${f2(p.z)})`;
+  $('stats').textContent = `${fps} FPS · res ${Math.round(resEscala * 100)}%${flashlight.castShadow ? '' : ' · sem sombra'} · ${usarCam2 ? 'Câmera 2 (externa)' : 'Câmera 1 (1ª pessoa)'} · (${f2(p.x)}, ${f2(p.z)})`;
   $('rec').textContent = usarCam2 ? 'REC · CAM 02' : 'REC · CAM 01';
 }
 
 // resolução dinâmica: cai rápido quando o FPS despenca, sobe devagar quando há folga
-let folga = 0;
+let folga = 0, lento = 0, sombraAuto = true;
+const RES_MIN = 0.5;
+// K liga/desliga a sombra da lanterna (o three.js recompila os shaders uma vez na troca)
+function setSombra(on) { flashlight.castShadow = on; }
 function ajustarResolucao(fps) {
   if (mode !== 'play') return;
   let nova = resEscala;
-  if (fps < 50 && resEscala > 0.6) { nova = Math.max(0.6, resEscala - 0.1); folga = 0; }
-  else if (fps >= 58 && resEscala < 1) { if (++folga >= 8) { nova = Math.min(1, resEscala + 0.1); folga = 0; } }
-  else folga = 0;
+  if (fps < 50 && resEscala > RES_MIN) { nova = Math.max(RES_MIN, resEscala - 0.1); folga = 0; lento = 0; }
+  else if (fps >= 58 && resEscala < 1) { if (++folga >= 8) { nova = Math.min(1, resEscala + 0.1); folga = 0; } lento = 0; }
+  else { folga = 0; lento = fps < 45 ? lento + 1 : 0; }
+  // já na resolução mínima e ainda abaixo de 45 FPS por ~2 s: desliga a sombra da lanterna (K religa)
+  if (lento >= 8 && sombraAuto && flashlight.castShadow) { setSombra(false); sombraAuto = false; }
   if (nova !== resEscala) { resEscala = nova; renderer.setPixelRatio(RES_MAX * resEscala); renderer.setSize(innerWidth, innerHeight); }
 }
 
